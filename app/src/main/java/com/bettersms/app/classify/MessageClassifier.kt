@@ -1,5 +1,7 @@
 package com.bettersms.app.classify
 
+import java.time.LocalDate
+
 enum class Category(val label: String) {
     PERSONAL("Personal"),
     OTP("OTP"),
@@ -19,6 +21,8 @@ data class Classification(
     val otp: OtpInfo?,
     val threat: ThreatReport,
     val transaction: TransactionInfo?,
+    /** A bill, statement or bill payment found in the message. */
+    val bill: BillInfo? = null,
 ) {
     companion object {
         val OUTGOING = Classification(Category.PERSONAL, null, ThreatReport.SAFE, null)
@@ -106,6 +110,7 @@ object MessageClassifier {
         body: String,
         isContact: Boolean = false,
         scamProtection: Boolean = true,
+        receivedOn: LocalDate = LocalDate.now(),
     ): Classification {
         val sender = SenderAnalyzer.analyze(address)
         val fullThreat = ThreatDetector.analyze(body, sender, isContact)
@@ -114,15 +119,19 @@ object MessageClassifier {
             if (o.service == null && sender.isBusiness) o.copy(service = sender.displayName) else o
         }
         val txn = TransactionExtractor.extract(body)
+        // Never treat anything that looks like a scam as a bill to pay.
+        val bill = if (otp == null && !fullThreat.isThreat) BillExtractor.extract(body, sender, receivedOn) else null
 
         val category = when {
             threat.level == ThreatLevel.DANGEROUS -> Category.SPAM
             otp != null -> Category.OTP
+            bill?.event == BillEvent.DUE -> Category.BILLS
             isContact -> Category.PERSONAL
             !sender.isBusiness -> personalOrPromo(body)
             else -> businessCategory(body, sender)
         }
-        return Classification(category, otp, threat, if (category == Category.TRANSACTIONS || category == Category.BILLS) txn else null)
+        val shownTxn = if ((category == Category.TRANSACTIONS || category == Category.BILLS) && bill?.event != BillEvent.DUE) txn else null
+        return Classification(category, otp, threat, shownTxn, bill)
     }
 
     private fun score(body: String, rules: List<Pair<Regex, Int>>): Int =

@@ -59,7 +59,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import com.bettersms.app.bills.BillSchedule
 import com.bettersms.app.classify.Category
+import com.bettersms.app.ui.bills.BillsSummaryCard
+import java.time.LocalDate
 import com.bettersms.app.classify.ThreatLevel
 import com.bettersms.app.classify.TxnDirection
 import com.bettersms.app.container
@@ -89,6 +93,7 @@ fun HomeScreen(
     onNewMessage: () -> Unit,
     onSettings: () -> Unit,
     onSecurity: () -> Unit,
+    onBills: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val container = remember { ctx.container() }
@@ -119,6 +124,8 @@ fun HomeScreen(
     val otps = remember(state, q) {
         state.otpMessages.filter { q.isEmpty() || it.body.contains(q, true) || it.address.contains(q, true) }
     }
+    val today = remember { LocalDate.now() }
+    val billsDue = remember(state.bills) { BillSchedule.attention(state.bills, today) }
     val activeOtps = otps.filter { it.date + it.otp!!.effectiveValidityMinutes * 60_000L > now && !it.threat.isThreat }.take(2)
     val nameFor: (SmsMessage) -> String = { m ->
         state.conversations.firstOrNull { it.threadId == m.threadId }?.displayName ?: m.address
@@ -147,6 +154,12 @@ fun HomeScreen(
                             fontSize = 14.sp,
                         )
                     }
+                    GlassIconButton(
+                        Icons.AutoMirrored.Rounded.ReceiptLong, "Bills", onBills,
+                        tint = if (billsDue.isNotEmpty()) c.warning else c.textPrimary,
+                        badge = billsDue.isNotEmpty(),
+                    )
+                    Spacer(Modifier.width(10.dp))
                     GlassIconButton(Icons.Rounded.Shield, "Security center", onSecurity, tint = c.accent)
                     Spacer(Modifier.width(10.dp))
                     GlassIconButton(Icons.Rounded.Settings, "Settings", onSettings)
@@ -230,6 +243,10 @@ fun HomeScreen(
                     OtpCard(m, nameFor(m), now, onOpen = { onOpenThread(m.threadId) })
                 }
                 return@LazyColumn
+            }
+
+            if ((tab == null || tab == Category.BILLS) && q.isEmpty() && billsDue.isNotEmpty()) {
+                item(key = "bills-due") { BillsSummaryCard(billsDue, today, onBills) }
             }
 
             if (tab == null && q.isEmpty() && activeOtps.isNotEmpty()) {

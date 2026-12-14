@@ -62,6 +62,7 @@ class MainActivity : FragmentActivity() {
         intent ?: return
         when (intent.action) {
             ACTION_OPEN_THREAD -> intent.getStringExtra(EXTRA_ADDRESS)?.let { pendingNav.value = NavRequest.OpenThread(it) }
+            ACTION_OPEN_BILLS -> pendingNav.value = NavRequest.OpenBills
             Intent.ACTION_SENDTO, Intent.ACTION_VIEW -> {
                 val data = intent.data ?: return
                 if (data.scheme !in setOf("sms", "smsto", "mms", "mmsto")) return
@@ -88,6 +89,7 @@ class MainActivity : FragmentActivity() {
 
     companion object {
         const val ACTION_OPEN_THREAD = "com.bettersms.app.OPEN_THREAD"
+        const val ACTION_OPEN_BILLS = "com.bettersms.app.OPEN_BILLS"
         const val EXTRA_ADDRESS = "address"
     }
 }

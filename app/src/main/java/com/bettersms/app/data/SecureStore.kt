@@ -6,6 +6,10 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Log
+import com.bettersms.app.bills.Bill
+import com.bettersms.app.bills.BillMark
+import com.bettersms.app.bills.BillStatus
+import com.bettersms.app.classify.BillKind
 import com.bettersms.app.classify.Category
 import com.bettersms.app.sms.SimChoice
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.security.KeyStore
+import java.time.LocalDate
 import java.util.concurrent.Executors
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -41,6 +46,9 @@ data class AppSettings(
     val themeMode: Int = 0,
     /** SimChoice.ASK, SimChoice.PHONE_DEFAULT, or a subscription id. */
     val sendSim: Int = SimChoice.ASK,
+    val billReminders: Boolean = true,
+    /** Hour of day (0-23) bill reminders go out. */
+    val billReminderHour: Int = 9,
 )
 
 data class StoreData(
@@ -53,6 +61,14 @@ data class StoreData(
     val readMarks: Map<String, Long> = emptyMap(),
     /** Sent messages not yet confirmed in the system SMS store, newest last. */
     val outgoing: List<OutgoingRecord> = emptyList(),
+    /** Bills found in SMS, so reminders work even before the inbox is loaded. */
+    val bills: List<Bill> = emptyList(),
+    /** User's "paid" / "not paid" / "dismiss" choices, by bill id. */
+    val billMarks: Map<String, BillMark> = emptyMap(),
+    /** Reminder offsets (days before due) already notified, by bill id. */
+    val billNotified: Map<String, Set<Int>> = emptyMap(),
+    /** Day (ISO) the bills pop-up was last shown. */
+    val billPopupDay: String? = null,
 )
 
 /**
@@ -133,7 +149,15 @@ class SecureStore(context: Context) {
             put("notifySpam", s.notifySpam)
             put("themeMode", s.themeMode)
             put("sendSim", s.sendSim)
+            put("billReminders", s.billReminders)
+            put("billReminderHour", s.billReminderHour)
         })
+        put("bills", JSONArray().apply { d.bills.forEach { put(billToJson(it)) } })
+        put("billMarks", JSONObject().apply {
+            d.billMarks.forEach { (k, m) -> put(k, JSONObject().put("status", m.status.name).put("at", m.at)) }
+        })
+        put("billNotified", JSONObject().apply { d.billNotified.forEach { (k, v) -> put(k, JSONArray(v.toList())) } })
+        d.billPopupDay?.let { put("billPopupDay", it) }
         put("blocked", JSONArray(d.blocked.toList()))
         put("overrides", JSONObject().apply { d.overrides.forEach { (k, v) -> put(k, v.name) } })
         put("readMarks", JSONObject().apply { d.readMarks.forEach { (k, v) -> put(k, v) } })
@@ -168,6 +192,8 @@ class SecureStore(context: Context) {
             notifySpam = s.optBoolean("notifySpam", d.notifySpam),
             themeMode = s.optInt("themeMode", d.themeMode),
             sendSim = s.optInt("sendSim", d.sendSim),
+            billReminders = s.optBoolean("billReminders", d.billReminders),
+            billReminderHour = s.optInt("billReminderHour", d.billReminderHour),
         )
         val blocked = buildSet {
             val arr = o.optJSONArray("blocked") ?: JSONArray()
@@ -199,8 +225,69 @@ class SecureStore(context: Context) {
                 )
             }
         }
-        return StoreData(settings, blocked, overrides, readMarks, outgoing)
+        val bills = buildList {
+            val arr = o.optJSONArray("bills") ?: JSONArray()
+            for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { j -> runCatching { billFromJson(j) }.getOrNull()?.let(::add) }
+        }
+        val billMarks = buildMap {
+            val obj = o.optJSONObject("billMarks") ?: JSONObject()
+            obj.keys().forEach { k ->
+                val m = obj.optJSONObject(k) ?: return@forEach
+                runCatching { BillStatus.valueOf(m.getString("status")) }.getOrNull()?.let { put(k, BillMark(it, m.optLong("at"))) }
+            }
+        }
+        val billNotified = buildMap {
+            val obj = o.optJSONObject("billNotified") ?: JSONObject()
+            obj.keys().forEach { k ->
+                val arr = obj.optJSONArray(k) ?: return@forEach
+                put(k, (0 until arr.length()).map { arr.getInt(it) }.toSet())
+            }
+        }
+        return StoreData(
+            settings, blocked, overrides, readMarks, outgoing,
+            bills, billMarks, billNotified, o.optString("billPopupDay").ifEmpty { null },
+        )
     }
+
+    private fun billToJson(b: Bill) = JSONObject().apply {
+        put("id", b.id)
+        put("key", b.key)
+        put("kind", b.kind.name)
+        put("issuer", b.issuer)
+        b.accountRef?.let { put("accountRef", it) }
+        b.totalDue?.let { put("totalDue", it) }
+        b.minDue?.let { put("minDue", it) }
+        b.dueDate?.let { put("dueDate", it.toString()) }
+        put("statement", b.statement)
+        put("messageId", b.messageId)
+        put("threadId", b.threadId)
+        put("address", b.address)
+        put("receivedAt", b.receivedAt)
+        b.paidAt?.let { put("paidAt", it) }
+        b.paidAmount?.let { put("paidAmount", it) }
+        put("paidAuto", b.paidAuto)
+        put("status", b.status.name)
+    }
+
+    private fun billFromJson(j: JSONObject) = Bill(
+        id = j.getString("id"),
+        key = j.getString("key"),
+        kind = BillKind.valueOf(j.getString("kind")),
+        issuer = j.optString("issuer"),
+        accountRef = j.optString("accountRef").ifEmpty { null },
+        totalDue = if (j.has("totalDue")) j.getLong("totalDue") else null,
+        minDue = if (j.has("minDue")) j.getLong("minDue") else null,
+        dueDate = j.optString("dueDate").ifEmpty { null }?.let(LocalDate::parse),
+        statement = j.optBoolean("statement"),
+        messageId = j.optLong("messageId"),
+        threadId = j.optLong("threadId"),
+        address = j.optString("address"),
+        receivedAt = j.optLong("receivedAt"),
+        paidAt = if (j.has("paidAt")) j.getLong("paidAt") else null,
+        paidAmount = if (j.has("paidAmount")) j.getLong("paidAmount") else null,
+        paidAuto = j.optBoolean("paidAuto"),
+        status = BillStatus.valueOf(j.optString("status", BillStatus.UNPAID.name)),
+    )
 
     private companion object {
         const val TAG = "SecureStore"

@@ -36,6 +36,9 @@ import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Report
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SimCard
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -77,10 +80,10 @@ import com.bettersms.app.ui.glass.SectionTitle
 import com.bettersms.app.ui.glass.SettingRow
 import com.bettersms.app.ui.theme.Glass
 
-private enum class Picker { LOCK_TIMEOUT, CLIPBOARD, OTP_DELETE, THEME, SIM }
+private enum class Picker { LOCK_TIMEOUT, CLIPBOARD, OTP_DELETE, THEME, SIM, BILL_HOUR }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> Unit, onBills: () -> Unit = {}) {
     val ctx = LocalContext.current
     val c = Glass.colors
     val container = remember { ctx.container() }
@@ -173,6 +176,29 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
                     Icons.Rounded.AutoDelete, "Auto-delete old OTPs",
                     otpDeleteLabel(s.otpAutoDeleteHours) + if (!isDefault && s.otpAutoDeleteHours > 0) " · needs default SMS app" else "",
                     onClick = { picker = Picker.OTP_DELETE },
+                )
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(20.dp))
+            SectionTitle("Bill reminders")
+            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                SettingRow(
+                    Icons.AutoMirrored.Rounded.ReceiptLong, "Bill reminders",
+                    "Card statements, EMI, utility, mobile and insurance bills: 7, 3, 1 days before and on the due day",
+                ) {
+                    GlassSwitch(s.billReminders) { on -> update { it.copy(billReminders = on) } }
+                }
+                if (s.billReminders) {
+                    GlassDivider()
+                    SettingRow(Icons.Rounded.Schedule, "Reminder time", hourLabel(s.billReminderHour), onClick = { picker = Picker.BILL_HOUR })
+                }
+                GlassDivider()
+                SettingRow(
+                    Icons.Rounded.CreditCard, "Your bills", "See what's due and mark bills paid",
+                    onClick = onBills,
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textTertiary) },
                 )
             }
         }
@@ -290,6 +316,13 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
             onSelect = { v -> update { it.copy(themeMode = v) } },
             onDismiss = { picker = null },
         )
+        Picker.BILL_HOUR -> ChoiceDialog(
+            "Remind me about bills at",
+            listOf(7, 8, 9, 10, 12, 18, 20).map { Choice(it, hourLabel(it)) },
+            s.billReminderHour,
+            onSelect = { v -> update { it.copy(billReminderHour = v) } },
+            onDismiss = { picker = null },
+        )
         Picker.SIM -> ChoiceDialog(
             "SIM for sending",
             listOf(Choice(SimChoice.ASK, "Ask every time"), Choice(SimChoice.PHONE_DEFAULT, "Phone's default SIM")) +
@@ -338,6 +371,13 @@ private fun simLabel(setting: Int, sims: List<SimInfo>) = when (setting) {
     SimChoice.ASK -> "Ask every time"
     SimChoice.PHONE_DEFAULT -> "Phone's default SIM"
     else -> sims.firstOrNull { it.subId == setting }?.let { "Always ${it.fullLabel}" } ?: "Ask every time"
+}
+
+private fun hourLabel(h: Int) = when {
+    h == 0 -> "12 AM"
+    h < 12 -> "$h AM"
+    h == 12 -> "12 PM"
+    else -> "${h - 12} PM"
 }
 
 private fun themeLabel(m: Int) = when (m) {

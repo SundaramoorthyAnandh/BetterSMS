@@ -12,6 +12,11 @@ import android.provider.Telephony
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
+import com.bettersms.app.bills.Bill
+import com.bettersms.app.bills.BillMark
+import com.bettersms.app.bills.BillSignal
+import com.bettersms.app.bills.BillStatus
+import com.bettersms.app.bills.BillTracker
 import com.bettersms.app.classify.Category
 import com.bettersms.app.classify.Classification
 import com.bettersms.app.classify.MessageClassifier
@@ -35,6 +40,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
@@ -69,6 +77,8 @@ class SmsRepository(
     @Volatile private var raw: List<RawSms> = emptyList()
     @Volatile private var observerRegistered = false
     @Volatile private var lastOtpCleanup = 0L
+    /** True once the provider was read; until then bills must not be overwritten with nothing. */
+    @Volatile private var loadedOnce = false
     private val localSeq = AtomicLong(0)
 
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -86,7 +96,7 @@ class SmsRepository(
         // Block list / overrides / settings changes only need a re-render, not a re-query.
         scope.launch(Dispatchers.IO) {
             store.data
-                .map { listOf(it.blocked, it.overrides, it.readMarks, it.outgoing) to it.settings.scamProtection }
+                .map { listOf(it.blocked, it.overrides, it.readMarks, it.outgoing, it.billMarks) to it.settings.scamProtection }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect {
@@ -158,6 +168,7 @@ class SmsRepository(
             Log.e(TAG, "Failed to query SMS", e)
         }
         raw = list
+        loadedOnce = true
         rebuild()
         cleanupOldOtps()
     }
@@ -177,7 +188,7 @@ class SmsRepository(
             } else {
                 classificationCache.getOrPut("${r.id}:${r.body.hashCode()}:${override != null}") {
                     val contact = contactName(r.address) != null
-                    val c = MessageClassifier.classify(r.address, r.body, contact, scam)
+                    val c = MessageClassifier.classify(r.address, r.body, contact, scam, localDate(r.date))
                     // A user who moved a sender out of Spam trusts it.
                     if (override != null && override != Category.SPAM && c.category == Category.SPAM) {
                         c.copy(category = override)
@@ -252,9 +263,12 @@ class SmsRepository(
         visible.forEach { c -> c.unreadByCategory.forEach { (k, v) -> unreadByCategory.merge(k, v, Int::plus) } }
         val otps = messages.filter { it.isIncoming && it.otp != null && it.senderKey !in data.blocked }
 
+        val bills = deriveBills(messages, data)
+
         _state.value = InboxState(
             loading = false,
             hasPermission = true,
+            bills = bills,
             conversations = visible,
             blockedConversations = blocked,
             threads = threads,
@@ -268,7 +282,47 @@ class SmsRepository(
         if (confirmed.isNotEmpty()) {
             store.update { d -> d.copy(outgoing = d.outgoing.filterNot { it.id in confirmed }) }
         }
+        // Keep a copy of the bills for reminders that fire while the inbox isn't loaded.
+        if (loadedOnce && bills != data.bills) {
+            val ids = bills.mapTo(HashSet()) { it.id }
+            store.update { d ->
+                d.copy(
+                    bills = bills,
+                    billNotified = d.billNotified.filterKeys { it in ids },
+                    billMarks = d.billMarks.filterKeys { it in ids },
+                )
+            }
+        }
     }
+
+    private fun deriveBills(messages: List<SmsMessage>, data: StoreData): List<Bill> {
+        val cutoff = System.currentTimeMillis() - BILL_HISTORY_MS
+        val signals = messages.mapNotNull { m ->
+            val info = m.classification.bill ?: return@mapNotNull null
+            if (!m.isIncoming || m.date < cutoff || m.senderKey in data.blocked) return@mapNotNull null
+            BillSignal(info, m.senderKey, SenderAnalyzer.analyze(m.address).displayName, m.id, m.threadId, m.address, m.date)
+        }
+        return BillTracker.derive(signals, data.billMarks)
+    }
+
+    /** The user says a bill is paid / not paid / not a bill. Pass null to go back to automatic. */
+    fun markBill(id: String, status: BillStatus?) {
+        val now = System.currentTimeMillis()
+        store.update { d ->
+            val marks = if (status == null) d.billMarks - id else d.billMarks + (id to BillMark(status, now))
+            d.copy(
+                billMarks = marks,
+                // Update the stored copy too, so reminders stop even before the inbox reloads.
+                bills = d.bills.map { b ->
+                    if (b.id != id) b
+                    else if (status != null) b.copy(status = status, paidAt = if (status == BillStatus.PAID) b.paidAt ?: now else b.paidAt)
+                    else b
+                },
+            )
+        }
+    }
+
+    fun setBillPopupShown(day: String) = store.update { it.copy(billPopupDay = day) }
 
     /**
      * Adds sent messages from BetterSMS's own log that the system SMS store doesn't have
@@ -306,6 +360,7 @@ class SmsRepository(
     @VisibleForTesting
     internal suspend fun injectForTest(messages: List<RawSms>) {
         raw = messages
+        loadedOnce = true
         rebuild()
     }
 
@@ -329,7 +384,7 @@ class SmsRepository(
         val sender = SenderAnalyzer.analyze(address)
         val data = store.data.value
         val override = data.overrides[sender.key]
-        val c = MessageClassifier.classify(address, body, contactName(address) != null, data.settings.scamProtection)
+        val c = MessageClassifier.classify(address, body, contactName(address) != null, data.settings.scamProtection, LocalDate.now())
         return if (override != null && override != Category.SPAM && c.category == Category.SPAM) c.copy(category = override) else c
     }
 
@@ -472,6 +527,11 @@ class SmsRepository(
         const val TAG = "SmsRepository"
         const val MAX_MESSAGES = 6000
         const val MAX_OUTGOING = 1000
+        /** Bill SMS older than this are ignored. */
+        const val BILL_HISTORY_MS = 120L * 86_400_000L
+
+        private fun localDate(epochMs: Long): LocalDate =
+            Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
         /** How far apart our log entry and the system's copy of a sent SMS may be. */
         const val MATCH_WINDOW_MS = 10 * 60_000L
     }

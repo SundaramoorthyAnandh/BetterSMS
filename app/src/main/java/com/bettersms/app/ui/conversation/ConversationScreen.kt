@@ -81,6 +81,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bettersms.app.bills.Money
+import com.bettersms.app.classify.BillEvent
 import com.bettersms.app.classify.Category
 import com.bettersms.app.classify.LinkInfo
 import com.bettersms.app.classify.SenderAnalyzer
@@ -503,6 +505,8 @@ fun ConversationScreen(
     }
 }
 
+private val billDueFormat = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.getDefault())
+
 private sealed interface SimRequest {
     data class Send(val body: String) : SimRequest
     data class Retry(val message: SmsMessage) : SimRequest
@@ -731,6 +735,15 @@ private fun MessageBubble(m: SmsMessage, simLabel: String?, onLink: (LinkInfo) -
                         TxnDirection.UNKNOWN -> t.amount to c.textSecondary
                     }
                     Pill(label, col, icon = m.category.icon)
+                }
+                m.classification.bill?.let { b ->
+                    Spacer(Modifier.height(8.dp))
+                    val label = when {
+                        b.event == BillEvent.PAYMENT -> "Bill payment received"
+                        b.dueDate != null -> "Bill due ${billDueFormat.format(b.dueDate)}" + (b.amount?.let { " · ${Money.format(it)}" } ?: "")
+                        else -> "Statement" + (b.amount?.let { " · ${Money.format(it)}" } ?: "")
+                    }
+                    Pill(label, if (b.event == BillEvent.PAYMENT) c.success else Category.BILLS.color, icon = Category.BILLS.icon)
                 }
             }
             if (threat.isThreat) {

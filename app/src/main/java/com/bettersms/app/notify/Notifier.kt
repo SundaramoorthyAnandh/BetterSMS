@@ -11,8 +11,15 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
+import java.time.LocalDate
 import com.bettersms.app.MainActivity
 import com.bettersms.app.R
+import com.bettersms.app.bills.Bill
+import com.bettersms.app.bills.BillActionReceiver
+import com.bettersms.app.bills.BillReminders
+import com.bettersms.app.bills.BillSchedule
+import com.bettersms.app.bills.Money
+import com.bettersms.app.classify.BillKind
 import com.bettersms.app.classify.Category
 import com.bettersms.app.classify.Classification
 import com.bettersms.app.classify.SenderAnalyzer
@@ -24,6 +31,7 @@ object Notifier {
     const val CH_OTP = "otp"
     const val CH_SPAM = "spam"
     const val CH_STATUS = "status"
+    const val CH_BILLS = "bills"
 
     private const val COLOR = 0xFF415FFF.toInt()
 
@@ -42,6 +50,10 @@ object Notifier {
                 NotificationChannelCompat.Builder(CH_SPAM, NotificationManagerCompat.IMPORTANCE_LOW)
                     .setName("Suspicious messages")
                     .setDescription("Messages that look like scams or phishing")
+                    .build(),
+                NotificationChannelCompat.Builder(CH_BILLS, NotificationManagerCompat.IMPORTANCE_HIGH)
+                    .setName("Bill reminders")
+                    .setDescription("Card statements, due dates and payment reminders")
                     .build(),
                 NotificationChannelCompat.Builder(CH_STATUS, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                     .setName("Sending status")
@@ -208,4 +220,80 @@ object Notifier {
     }
 
     fun cancel(context: Context, notifId: Int) = NotificationManagerCompat.from(context).cancel(notifId)
+
+    private fun billNotificationId(id: String) = ("bill:$id").hashCode()
+
+    fun cancelBill(context: Context, billId: String) = cancel(context, billNotificationId(billId))
+
+    /** A bill SMS just arrived ([arrived]) or a scheduled reminder is due. */
+    fun notifyBill(context: Context, bill: Bill, today: LocalDate, settings: AppSettings, arrived: Boolean) {
+        if (!canNotify(context)) return
+        val id = billNotificationId(bill.id)
+        val who = bill.issuer + (bill.accountRef?.let { " ••$it" } ?: "")
+        val what = when (bill.kind) {
+            BillKind.CREDIT_CARD -> "card bill"
+            BillKind.LOAN_EMI -> "EMI"
+            BillKind.INSURANCE -> "insurance premium"
+            BillKind.UTILITY -> "bill"
+            BillKind.MOBILE -> if (bill.totalDue == null) "plan" else "bill"
+        }
+        val due = bill.dueDate
+        val dueText = BillSchedule.dueLabel(due, today)
+        val overdue = due != null && BillSchedule.daysLeft(due, today) < 0
+        val title = when {
+            arrived && bill.statement && bill.kind == BillKind.CREDIT_CARD -> "Credit card statement generated"
+            arrived && bill.statement -> "Statement generated"
+            bill.kind == BillKind.MOBILE && bill.totalDue == null -> "${bill.issuer} plan " + (if (due != null) BillSchedule.dueLabel(due, today).replace("Due", "expires").replace("Overdue by", "expired") else "")
+            overdue -> "⚠ ${bill.issuer} $what ${dueText.lowercase()}"
+            else -> "${bill.issuer} $what ${dueText.lowercase()}"
+        }
+        val text = buildString {
+            if (arrived && bill.statement) append("$who · ")
+            bill.totalDue?.let { append("Total ${Money.format(it)}") }
+            bill.minDue?.let { append(" · Min ${Money.format(it)}") }
+            due?.let { append(" · Due ${dueFmt.format(it)}") }
+            if (isEmpty()) append(who)
+        }.removePrefix(" · ")
+        val hide = settings.hideNotificationContent
+        val publicVersion = NotificationCompat.Builder(context, CH_BILLS)
+            .setSmallIcon(R.drawable.ic_stat_message)
+            .setContentTitle("Bill reminder")
+            .setContentText("Unlock to view")
+            .setColor(COLOR)
+            .build()
+        val open = PendingIntent.getActivity(
+            context, id,
+            Intent(context, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_OPEN_BILLS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val markPaid = PendingIntent.getBroadcast(
+            context, id,
+            Intent(context, BillActionReceiver::class.java)
+                .setAction(BillReminders.ACTION_MARK_PAID)
+                .putExtra(BillReminders.EXTRA_BILL_ID, bill.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(context, CH_BILLS)
+            .setSmallIcon(R.drawable.ic_stat_message)
+            .setContentTitle(if (hide) "Bill reminder" else title)
+            .setContentText(if (hide) "You have a bill to check" else text)
+            .apply { if (!hide) setStyle(NotificationCompat.BigTextStyle().bigText(text)) }
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setColor(if (overdue) 0xFFE5484D.toInt() else COLOR)
+            .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
+            .setContentIntent(open)
+            .addAction(NotificationCompat.Action.Builder(0, "Mark paid", markPaid).build())
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(id, n)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    private val dueFmt = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.getDefault())
 }

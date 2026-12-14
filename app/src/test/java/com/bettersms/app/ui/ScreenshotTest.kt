@@ -8,6 +8,9 @@ import android.telephony.TelephonyManager
 import com.bettersms.app.data.OutgoingRecord
 import com.bettersms.app.sms.Sims
 import com.bettersms.app.ui.conversation.SimPickerDialog
+import com.bettersms.app.bills.BillSchedule
+import com.bettersms.app.ui.bills.BillPopup
+import com.bettersms.app.ui.bills.BillsScreen
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowSubscriptionManager.SubscriptionInfoBuilder
 import androidx.compose.runtime.Composable
@@ -129,6 +132,21 @@ class ScreenshotTest {
         snap("09_dual_sim_chat") { ConversationScreen(2L, null, null) {} }
     }
 
+    @Test fun bills() = snap("11_bills") {
+        BillsScreen(onBack = {}, onOpenThread = { _, _ -> }, onOpenSettings = {})
+    }
+
+    @Test fun billPopup() {
+        val today = java.time.LocalDate.now()
+        val attention = BillSchedule.attention(app.container.repo.state.value.bills, today)
+        assertTrue("sample bills need attention", attention.size >= 3)
+        snap("12_bill_popup") { BillPopup(attention, today, {}, {}, {}) }
+        val view = ShadowDialog.getLatestDialog().window!!.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        File("build/screenshots/12_bill_popup_dialog.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun simPicker() {
         setUpDualSim()
         snap("10_sim_picker") {
@@ -140,6 +158,10 @@ class ScreenshotTest {
         view.draw(Canvas(bitmap))
         File("build/screenshots/10_sim_picker_dialog.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    private fun d(days: Long): String =
+        java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yy", java.util.Locale.ENGLISH)
+            .format(java.time.LocalDate.now().plusDays(days)).uppercase()
 
     private fun sampleMessages(): List<SmsRepository.RawSms> {
         val now = System.currentTimeMillis()
@@ -155,7 +177,12 @@ class ScreenshotTest {
             m(2, "+919876543210", "Leaving office now, will call in 10", 26 * min, type = SmsType.SENT, sub = 1),
             m(3, "+918123456789", "Dear customer, your SBI YONO account will be blocked today. Update your PAN/KYC immediately: http://sbi-kyc-verify.xyz/login", 2 * hour, read = false),
             m(1, "AX-HDFCBK-T", "Rs 2,499.00 debited from A/c XX4521 on 05-Nov-26 at AMAZON PAY. Avl Bal Rs 18,240.50. Not you? Call 18002586161", 3 * hour),
-            m(4, "JD-AIRTEL-S", "Your Airtel postpaid bill of Rs 599 is due on 10-Nov. Pay now to avoid late fee: airtel.in/pay", 5 * hour),
+            m(4, "JD-AIRTEL-S", "Your Airtel postpaid bill of Rs 599 is due on ${d(1)}. Pay now to avoid late fee: airtel.in/pay", 5 * hour),
+            m(1, "AX-HDFCBK-S", "Statement for HDFC Bank Credit Card ending 4521 has been generated. Total Amt Due: Rs.12,345.67 Min Amt Due: Rs.620.00 Payment Due Date: ${d(3)}.", 2 * day),
+            m(10, "VK-BAJAJF-S", "EMI of Rs 12,500 for loan a/c XXXX7788 is due on ${d(6)}. Please maintain sufficient balance.", 3 * day),
+            m(11, "AX-LICIND-S", "Premium of Rs 25,000 for policy no. 512345678 is due on ${d(20)}. Pay online at licindia.in", 4 * day),
+            m(12, "AD-ICICIB-S", "Reminder: Payment of Rs 8,450 on ICICI Bank Credit Card XX1188 is due on ${d(5)}. Pay now to avoid late fee.", 6 * day),
+            m(12, "AD-ICICIB-S", "Payment of Rs 8,450.00 has been received towards your ICICI Bank Credit Card XX1188. Thank you.", day + 3 * hour),
             m(5, "VK-AMAZON-S", "Your order #405-1234567 has been shipped and will be delivered by Friday. Track your package in the Amazon app.", day),
             m(6, "BZ-MYNTRA-P", "Flat 60% OFF on top brands! End of Season Sale ends tonight. Shop now: myntra.com/eoss T&C", day + 2 * hour),
             m(8, "AD-ICICIB-S", "INR 15,000.00 credited to A/c XX9012 on 04-Nov-26 by NEFT from ACME TECHNOLOGIES. Avl Bal INR 64,210.00", day + 5 * hour),

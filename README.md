@@ -13,13 +13,13 @@ leaves your phone.
 |---|---|---|---|
 | ![](docs/screenshots/05_settings.jpg) | ![](docs/screenshots/06_security_center.jpg) | ![](docs/screenshots/07_lock.jpg) | ![](docs/screenshots/08_onboarding.jpg) |
 
-| Dual-SIM chat | SIM picker |
-|---|---|
-| ![](docs/screenshots/09_dual_sim_chat.jpg) | ![](docs/screenshots/10_sim_picker_dialog.jpg) |
+| Dual-SIM chat | SIM picker | Bills | Daily bill pop-up |
+|---|---|---|---|
+| ![](docs/screenshots/09_dual_sim_chat.jpg) | ![](docs/screenshots/10_sim_picker_dialog.jpg) | ![](docs/screenshots/11_bills.jpg) | ![](docs/screenshots/12_bill_popup_dialog.jpg) |
 
 ## Install
 
-1. Download `dist/BetterSMS-v1.1.0.apk` from this repo, or the `BetterSMS-apk` artifact of the latest
+1. Download `dist/BetterSMS-v1.2.0.apk` from this repo, or the `BetterSMS-apk` artifact of the latest
    **Build APK** GitHub Actions run.
 2. Open it on your phone and allow "Install unknown apps" for your browser or file manager when asked.
 3. Follow the 3 setup steps: allow SMS access, make BetterSMS your default SMS app (recommended), and
@@ -62,6 +62,32 @@ Transaction alerts show the amount as a debit or credit pill.
 - Each message shows the SIM it used (e.g. `12:50 PM · SIM 2`).
 - Replies from a notification go out on the SIM the message arrived on, unless you picked a fixed SIM.
 
+### Bill reminders
+- BetterSMS reads bills from SMS sent by banks, card issuers, lenders, insurers, utilities and mobile
+  operators. It covers **credit card statements**, **loan / EMI dues**, **electricity, gas, water,
+  broadband and DTH bills**, **mobile postpaid bills and plan expiry**, and **insurance premiums**.
+  For each bill it picks out the total due, the minimum due, the due date and the card or account's
+  last 4 digits. It understands date formats like `05-JAN-27`, `05/01/2027`, `5th Jan`,
+  `Jan 5, 2027`, "due tomorrow" and "in 3 days".
+- When a **credit card statement is generated**, you get a high-priority notification right away
+  ("Credit card statement generated · HDFC Bank ••4521 · Total ₹12,345.67 · Min ₹620 · Due 5 Jan").
+- Reminders arrive **7, 3 and 1 days before the due date and on the due day**, then 1 and 3 days
+  after it if the bill is still unpaid. They go out at 9 AM (you can change the time in Settings),
+  never after 10 PM, and each one fires only once.
+- The **first time you open the app each day**, a pop-up lists unpaid bills that are due within a
+  week or overdue, with a one-tap **Paid** button.
+- Bills are **marked paid automatically** when a "payment received" or "EMI debited" SMS for the
+  same card or account arrives. Refunds don't count as payments. You can also tap **Mark paid** on
+  the notification, the pop-up or the Bills screen, and undo it with **Not paid**.
+- When next month's statement arrives, the previous one is closed automatically.
+- The **Bills screen** (receipt icon on Home) has three sections: *Needs attention*, *Coming up* and
+  *Paid & closed*. A card on Home shows how many bills are due and the total.
+- Only registered company senders count. Messages from phone numbers, promotional (`-P`) senders,
+  offers and anything flagged as a scam are never treated as bills.
+- The daily check is set up again after a reboot or a clock change. It also runs whenever an SMS
+  arrives, so a reminder skipped by an aggressive battery saver still shows up. The Bills screen
+  offers to exempt BetterSMS from battery optimisation (useful on vivo, Oppo and Xiaomi).
+
 ### Scam & phishing shield
 - Flags fake KYC/PAN/Aadhaar updates, "account will be blocked" threats, lottery/KBC, job and
   easy-money scams, electricity disconnection, parcel/customs, remote-access app requests, `.apk` links,
@@ -96,10 +122,13 @@ Transaction alerts show the amount as a debit or credit pill.
 
 Requires JDK 17+ and the Android SDK (platform 35).
 
-**Signing.** To sign with your own key, set `BETTERSMS_KEYSTORE`, `BETTERSMS_KEYSTORE_PASSWORD`,
-`BETTERSMS_KEY_ALIAS` and `BETTERSMS_KEY_PASSWORD`. Without them, the release APK is signed with the
-build machine's debug key so it can still be sideloaded. Builds from different machines therefore have
-different signatures: uninstall before installing a build from another machine.
+**Signing.** Release APKs in `dist/` from v1.2.0 on are signed with a permanent BetterSMS release key
+(certificate SHA-256 `47:BA:37:75:F5:69:82:6A:0E:59:8B:D9:07:45:F6:FF:83:ED:D7:BA:5B:B5:CA:36:A7:7A:1A:F0:42:E8:8F:DA`),
+so each new version installs over the previous one. The key is kept privately by the owner, never in
+this repo. To sign, set `BETTERSMS_KEYSTORE`, `BETTERSMS_KEYSTORE_PASSWORD`, `BETTERSMS_KEY_ALIAS` and
+`BETTERSMS_KEY_PASSWORD`. Without them the APK is signed with the build machine's debug key, which won't
+install over a release build. Versions before 1.2.0 used a debug key: uninstall them once before
+installing 1.2.0.
 
 ## Permissions
 
@@ -108,6 +137,8 @@ different signatures: uninstall before installing a build from another machine.
 | `READ_SMS`, `RECEIVE_SMS`, `SEND_SMS`, `RECEIVE_MMS`, `RECEIVE_WAP_PUSH` | Read, sort, receive and send messages (the last two are required for the default-SMS-app role) |
 | `READ_CONTACTS` | Show contact names instead of numbers |
 | `READ_PHONE_STATE` | List your SIM cards so you can choose which one sends |
+| `RECEIVE_BOOT_COMPLETED` | Re-arm the daily bill reminder after the phone restarts |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Let you exempt BetterSMS from battery saver so reminders arrive on time |
 | `POST_NOTIFICATIONS` | New-message and OTP alerts |
 | `USE_BIOMETRIC` | Fingerprint lock |
 | `HIDE_OVERLAY_WINDOWS` | Hide other apps' overlays while BetterSMS is open |

@@ -37,6 +37,13 @@ object SenderAnalyzer {
         "ZEPTO" to "Zepto", "AIRTEL" to "Airtel", "JIO" to "Jio", "VIINFO" to "Vi", "VICARE" to "Vi",
         "IRCTC" to "IRCTC", "OLA" to "Ola", "UBER" to "Uber", "GOOGLE" to "Google",
         "WHATSP" to "WhatsApp", "EPFO" to "EPFO", "UIDAI" to "UIDAI", "NPCI" to "NPCI",
+        "SBICRD" to "SBI Card", "SBICARD" to "SBI Card", "BAJAJF" to "Bajaj Finance", "BAJFIN" to "Bajaj Finance",
+        "LICIND" to "LIC", "LICI" to "LIC", "AMEX" to "American Express", "ONECRD" to "OneCard", "RBLBNK" to "RBL Bank",
+        "RBLCRD" to "RBL Bank", "AUBANK" to "AU Bank", "SCBANK" to "Standard Chartered", "HSBC" to "HSBC",
+        "CITI" to "Citi", "BOBCRD" to "BOB Card", "TATAPW" to "Tata Power", "ADANIE" to "Adani Electricity",
+        "BESCOM" to "BESCOM", "TNEB" to "TNEB", "TANGED" to "TANGEDCO", "MSEDCL" to "MSEDCL", "BSES" to "BSES",
+        "ACTFBR" to "ACT Fibernet", "TATAPL" to "Tata Play", "HDFCLI" to "HDFC Life", "ICICIP" to "ICICI Prudential",
+        "STARHI" to "Star Health", "TATAAI" to "Tata AIA", "SIMPL" to "Simpl", "LZYPAY" to "LazyPay",
     ).sortedByDescending { it.first.length }
 
     fun analyze(address: String): SenderInfo {

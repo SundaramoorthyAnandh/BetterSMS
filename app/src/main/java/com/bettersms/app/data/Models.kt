@@ -1,5 +1,6 @@
 package com.bettersms.app.data
 
+import com.bettersms.app.bills.Bill
 import com.bettersms.app.classify.Category
 import com.bettersms.app.classify.Classification
 import com.bettersms.app.classify.SenderInfo
@@ -84,6 +85,8 @@ data class InboxState(
     val unreadByCategory: Map<Category, Int> = emptyMap(),
     val totalUnread: Int = 0,
     val threatsDetected: Int = 0,
+    /** Bills found in SMS, with the user's paid/dismiss choices applied. */
+    val bills: List<Bill> = emptyList(),
 ) {
     fun findConversation(threadId: Long, address: String?, key: String?): Conversation? {
         val all = conversations + blockedConversations

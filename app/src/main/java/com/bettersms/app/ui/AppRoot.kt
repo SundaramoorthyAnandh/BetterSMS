@@ -23,7 +23,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.bettersms.app.bills.BillSchedule
+import com.bettersms.app.bills.BillStatus
 import com.bettersms.app.container
+import com.bettersms.app.ui.bills.BillPopup
+import com.bettersms.app.ui.bills.BillsScreen
+import java.time.LocalDate
 import com.bettersms.app.ui.compose.NewMessageScreen
 import com.bettersms.app.ui.conversation.ConversationScreen
 import com.bettersms.app.ui.glass.GlassBackground
@@ -40,6 +48,7 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface NavRequest {
     data class OpenThread(val address: String) : NavRequest
     data class Compose(val address: String?, val body: String?) : NavRequest
+    data object OpenBills : NavRequest
 }
 
 private object Routes {
@@ -49,6 +58,7 @@ private object Routes {
     const val SETTINGS = "settings"
     const val SECURITY = "security"
     const val BLOCKED = "blocked"
+    const val BILLS = "bills"
 
     fun chat(threadId: Long = -1, address: String? = null, body: String? = null): String =
         "chat?threadId=$threadId" +
@@ -88,11 +98,36 @@ fun AppRoot(pendingNav: StateFlow<NavRequest?>, onNavConsumed: () -> Unit) {
             }
             if (showLock) LockScreen()
 
+            // Once a day, while bills are unpaid, greet the user with them.
+            val inbox by container.repo.state.collectAsStateWithLifecycle()
+            val today = remember { LocalDate.now() }
+            val attention = remember(inbox.bills) { BillSchedule.attention(inbox.bills, today) }
+            var popupClosed by rememberSaveable { mutableStateOf(false) }
+            val showPopup = !showLock && !popupClosed && settings.billReminders && !inbox.loading &&
+                attention.isNotEmpty() && data.billPopupDay != today.toString()
+            if (showPopup) {
+                fun close() {
+                    popupClosed = true
+                    container.repo.setBillPopupShown(today.toString())
+                }
+                BillPopup(
+                    bills = attention,
+                    today = today,
+                    onMarkPaid = { container.repo.markBill(it.id, BillStatus.PAID) },
+                    onViewAll = {
+                        close()
+                        navController.navigate(Routes.BILLS) { launchSingleTop = true }
+                    },
+                    onLater = { close() },
+                )
+            }
+
             LaunchedEffect(request, showLock) {
                 val r = request ?: return@LaunchedEffect
                 if (showLock) return@LaunchedEffect
                 when (r) {
                     is NavRequest.OpenThread -> navController.navigate(Routes.chat(address = r.address)) { launchSingleTop = true }
+                    NavRequest.OpenBills -> navController.navigate(Routes.BILLS) { launchSingleTop = true }
                     is NavRequest.Compose ->
                         if (r.address != null) navController.navigate(Routes.chat(address = r.address, body = r.body))
                         else navController.navigate(Routes.new(r.body))
@@ -121,6 +156,14 @@ private fun AppNavHost(navController: NavHostController) {
                 onNewMessage = { navController.navigate(Routes.new()) },
                 onSettings = { navController.navigate(Routes.SETTINGS) },
                 onSecurity = { navController.navigate(Routes.SECURITY) },
+                onBills = { navController.navigate(Routes.BILLS) },
+            )
+        }
+        composable(Routes.BILLS) {
+            BillsScreen(
+                onBack = { if (!navController.popBackStack()) navController.navigate(Routes.HOME) },
+                onOpenThread = { threadId, address -> navController.navigate(Routes.chat(threadId = threadId, address = address)) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
         composable(
@@ -155,6 +198,7 @@ private fun AppNavHost(navController: NavHostController) {
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
+                onBills = { navController.navigate(Routes.BILLS) },
                 onBack = { navController.popBackStack() },
                 onSecurity = { navController.navigate(Routes.SECURITY) },
                 onBlocked = { navController.navigate(Routes.BLOCKED) },
