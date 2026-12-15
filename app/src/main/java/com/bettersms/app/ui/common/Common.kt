@@ -58,6 +58,7 @@ import com.bettersms.app.classify.Category
 import com.bettersms.app.classify.LinkInfo
 import com.bettersms.app.classify.SenderInfo
 import com.bettersms.app.data.SmsRole
+import com.bettersms.app.ui.components.FrostedAlertDialog
 import com.bettersms.app.ui.theme.AppTheme
 import com.bettersms.app.ui.theme.color
 import com.bettersms.app.ui.theme.icon
@@ -215,9 +216,8 @@ fun Avatar(name: String, sender: SenderInfo?, category: Category?, size: Dp = 48
 fun LinkSafetyDialog(link: LinkInfo, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val c = AppTheme.colors
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = c.dialog,
         shape = RoundedCornerShape(28.dp),
         icon = {
             Icon(
@@ -268,9 +268,8 @@ fun <T> ChoiceDialog(
     footer: String? = null,
 ) {
     val c = AppTheme.colors
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = c.dialog,
         shape = RoundedCornerShape(28.dp),
         title = { Text(title, color = c.textPrimary) },
         text = {
@@ -317,9 +316,8 @@ fun ConfirmDialog(
     destructive: Boolean = false,
 ) {
     val c = AppTheme.colors
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = c.dialog,
         shape = RoundedCornerShape(28.dp),
         title = { Text(title, color = c.textPrimary) },
         text = { Text(message, color = c.textSecondary) },

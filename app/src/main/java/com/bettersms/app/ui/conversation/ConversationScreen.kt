@@ -113,7 +113,9 @@ import com.bettersms.app.ui.components.IconCircleButton
 import com.bettersms.app.ui.components.FieldBox
 import com.bettersms.app.ui.components.Pill
 import com.bettersms.app.ui.components.panelSurface
+import com.bettersms.app.ui.components.FrostedScaffold
 import com.bettersms.app.ui.home.copyOtp
+import com.bettersms.app.ui.components.FrostedAlertDialog
 import com.bettersms.app.ui.theme.AppTheme
 import com.bettersms.app.ui.theme.color
 import com.bettersms.app.ui.theme.icon
@@ -240,11 +242,9 @@ fun ConversationScreen(
         if (!link.suspicious && !settings.settings.linkWarnings) openUrl(ctx, link.url) else linkToConfirm = link
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .imePadding(),
-    ) {
+    FrostedScaffold(
+        modifier = Modifier.imePadding(),
+        topBar = {
         // Top bar
         Row(
             Modifier
@@ -283,7 +283,7 @@ fun ConversationScreen(
                 DropdownMenu(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
-                    containerColor = c.dialog,
+                    containerColor = c.dialog.copy(alpha = 0.94f),
                     shape = RoundedCornerShape(18.dp),
                 ) {
                     DropdownMenuItem(
@@ -343,29 +343,9 @@ fun ConversationScreen(
             )
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            reverseLayout = true,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            items(items, key = { it.key }) { item ->
-                when (item) {
-                    is ChatItem.Day -> DayHeader(item.day)
-                    is ChatItem.Msg -> MessageBubble(
-                        m = item.m,
-                        simLabel = if (multiSim) sims.firstOrNull { it.subId == item.m.subId }?.label else null,
-                        onLink = onLink,
-                        onTap = { if (item.m.type == SmsType.FAILED) messageMenu = item.m },
-                        onLongPress = { messageMenu = item.m },
-                    )
-                }
-            }
-        }
-
+            Spacer(Modifier.height(8.dp))
+        },
+        bottomBar = {
         // Composer
         if (sender.canReply && targetAddress.isNotBlank() && multiSim) {
             val shown = chatSim?.takeIf { id -> sims.any { it.subId == id } } ?: Sims.resolveWithoutAsking(simSetting, sims)
@@ -437,6 +417,32 @@ fun ConversationScreen(
                 Text("This sender can't receive replies", color = c.textTertiary, fontSize = 13.sp)
             }
         }
+        },
+    ) { pad ->
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            reverseLayout = true,
+            contentPadding = PaddingValues(
+                start = 12.dp, end = 12.dp,
+                top = pad.calculateTopPadding() + 12.dp, bottom = pad.calculateBottomPadding() + 12.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(items, key = { it.key }) { item ->
+                when (item) {
+                    is ChatItem.Day -> DayHeader(item.day)
+                    is ChatItem.Msg -> MessageBubble(
+                        m = item.m,
+                        simLabel = if (multiSim) sims.firstOrNull { it.subId == item.m.subId }?.label else null,
+                        onLink = onLink,
+                        onTap = { if (item.m.type == SmsType.FAILED) messageMenu = item.m },
+                        onLongPress = { messageMenu = item.m },
+                    )
+                }
+            }
+        }
+
     }
 
     linkToConfirm?.let { LinkSafetyDialog(it) { linkToConfirm = null } }
@@ -539,9 +545,8 @@ internal fun SimPickerDialog(
     val c = AppTheme.colors
     var always by remember { mutableStateOf(false) }
     val defaultSub = remember { Sims.defaultSmsSubId() }
-    androidx.compose.material3.AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = c.dialog,
         shape = RoundedCornerShape(28.dp),
         icon = { Icon(Icons.Rounded.SimCard, null, tint = c.accent) },
         title = { Text(if (forChat) "SIM for this chat" else "Send with which SIM?", color = c.textPrimary) },
@@ -712,7 +717,7 @@ private fun MessageBubble(m: SmsMessage, simLabel: String?, onLink: (LinkInfo) -
                     ) {
                         Icon(Icons.Rounded.Key, null, tint = Category.OTP.color, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(otp.code, color = c.textPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 2.sp)
+                        Text(otp.code, color = c.textPrimary, style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 2.sp)
                         Spacer(Modifier.width(10.dp))
                         Icon(Icons.Rounded.ContentCopy, "Copy OTP", tint = Category.OTP.color, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
@@ -793,9 +798,8 @@ private fun MessageActionsDialog(
         )
         return
     }
-    androidx.compose.material3.AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = c.dialog,
         shape = RoundedCornerShape(28.dp),
         title = { Text("Message", color = c.textPrimary) },
         text = {

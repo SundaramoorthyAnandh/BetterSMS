@@ -28,6 +28,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.bettersms.app.ui.components.TextAction
+import com.bettersms.app.ui.components.FrostedScaffold
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -140,72 +141,91 @@ fun HomeScreen(
 
     val hPad = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
 
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = top + 8.dp, bottom = bottom + 96.dp),
+    val startChat: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
+        Row(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(16.dp)
+                .height(56.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(c.accent)
+                .clickable(role = Role.Button, onClick = onNewMessage)
+                .padding(horizontal = 20.dp)
+                .semantics { contentDescription = "Start chat" },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            item(key = "header") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Messages", style = androidx.compose.material3.MaterialTheme.typography.headlineLarge, color = c.textPrimary)
-                        Text(
-                            buildString {
-                                append(if (state.totalUnread > 0) "${state.totalUnread} unread" else "All caught up")
-                                if (billsDue.isNotEmpty()) append(" · ${billsDue.size} to pay")
-                                if (state.threatsDetected > 0) append(" · ${state.threatsDetected} scams caught")
-                            },
-                            color = c.textSecondary,
-                            fontSize = 13.sp,
+            Icon(Icons.Rounded.Edit, null, tint = c.onAccent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Start chat", color = c.onAccent, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        }
+    }
+
+    FrostedScaffold(
+        topBar = {
+            Spacer(Modifier.height(top + 8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 20.dp, end = 8.dp, bottom = 4.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Messages", style = androidx.compose.material3.MaterialTheme.typography.headlineLarge, color = c.textPrimary)
+                    Text(
+                        buildString {
+                            append(if (state.totalUnread > 0) "${state.totalUnread} unread" else "All caught up")
+                            if (billsDue.isNotEmpty()) append(" · ${billsDue.size} to pay")
+                            if (state.threatsDetected > 0) append(" · ${state.threatsDetected} scams")
+                        },
+                        color = c.textSecondary,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconCircleButton(Icons.AutoMirrored.Rounded.ReceiptLong, "Bills", onBills, badge = billsDue.isNotEmpty())
+                IconCircleButton(Icons.Rounded.Shield, "Security center", onSecurity)
+                IconCircleButton(Icons.Rounded.Settings, "Settings", onSettings)
+            }
+            FieldBox(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = "Search messages",
+                leadingIcon = Icons.Rounded.Search,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .fillMaxWidth(),
+                trailing = if (query.isNotEmpty()) {
+                    {
+                        Icon(
+                            Icons.Rounded.Close, "Clear search", tint = c.textTertiary,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .clickable { query = "" },
                         )
                     }
-                    IconCircleButton(Icons.AutoMirrored.Rounded.ReceiptLong, "Bills", onBills, badge = billsDue.isNotEmpty())
-                    IconCircleButton(Icons.Rounded.Shield, "Security center", onSecurity)
-                    IconCircleButton(Icons.Rounded.Settings, "Settings", onSettings)
+                } else null,
+            )
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                item {
+                    FilterPill("All", tab == null, { tabName = null }, badge = state.totalUnread)
+                }
+                items(Category.entries.toList()) { cat ->
+                    val badge = if (cat == Category.OTP) activeOtps.size else state.unreadByCategory[cat] ?: 0
+                    FilterPill(cat.label, tab == cat, { tabName = cat.name }, badge = badge)
                 }
             }
-            item(key = "search") {
-                FieldBox(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = "Search messages",
-                    leadingIcon = Icons.Rounded.Search,
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .fillMaxWidth(),
-                    trailing = if (query.isNotEmpty()) {
-                        {
-                            Icon(
-                                Icons.Rounded.Close, "Clear search", tint = c.textTertiary,
-                                modifier = Modifier
-                                    .size(22.dp)
-                                    .clip(CircleShape)
-                                    .clickable { query = "" },
-                            )
-                        }
-                    } else null,
-                )
-            }
-            item(key = "chips") {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    item {
-                        FilterPill("All", tab == null, { tabName = null }, badge = state.totalUnread)
-                    }
-                    items(Category.entries.toList()) { cat ->
-                        val badge = if (cat == Category.OTP) activeOtps.size else state.unreadByCategory[cat] ?: 0
-                        FilterPill(cat.label, tab == cat, { tabName = cat.name }, badge = badge)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-
+        },
+        floating = startChat,
+    ) { pad ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = pad.calculateTopPadding() + 8.dp, bottom = bottom + 96.dp),
+        ) {
             if (!state.loading && !state.hasPermission) {
                 item(key = "perm") {
                     EmptyState(
@@ -274,24 +294,6 @@ fun HomeScreen(
             }
         }
 
-        // "Start chat" button
-        Row(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(16.dp)
-                .height(56.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(c.accent)
-                .clickable(role = Role.Button, onClick = onNewMessage)
-                .padding(horizontal = 20.dp)
-                .semantics { contentDescription = "Start chat" },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.Edit, null, tint = c.onAccent, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(10.dp))
-            Text("Start chat", color = c.onAccent, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        }
     }
 }
 

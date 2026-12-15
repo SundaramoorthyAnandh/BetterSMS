@@ -69,6 +69,7 @@ import com.bettersms.app.classify.BillKind
 import com.bettersms.app.container
 import com.bettersms.app.ui.common.EmptyState
 import com.bettersms.app.ui.common.formatListTime
+import com.bettersms.app.ui.components.FrostedScaffold
 import com.bettersms.app.ui.components.TonalButton
 import com.bettersms.app.ui.components.Panel
 import com.bettersms.app.ui.components.IconCircleButton
@@ -76,6 +77,7 @@ import com.bettersms.app.ui.components.PrimaryButton
 import com.bettersms.app.ui.components.Pill
 import com.bettersms.app.ui.components.SectionTitle
 import com.bettersms.app.ui.components.panelSurface
+import com.bettersms.app.ui.components.FrostedAlertDialog
 import com.bettersms.app.ui.theme.AppTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -223,17 +225,14 @@ fun BillsScreen(onBack: () -> Unit, onOpenThread: (Long, String) -> Unit, onOpen
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 8.dp, bottom = bottom + 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+    FrostedScaffold(
+        topBar = {
+            Spacer(Modifier.height(top + 4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, end = 16.dp, bottom = 10.dp)) {
                 IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Bills", color = c.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Bills", color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                     val total = attention.mapNotNull { it.totalDue }.sum()
                     Text(
                         if (attention.isEmpty()) "Nothing due this week" else "${attention.size} to pay" + (if (total > 0) " · ${Money.format(total)}" else ""),
@@ -242,50 +241,57 @@ fun BillsScreen(onBack: () -> Unit, onOpenThread: (Long, String) -> Unit, onOpen
                     )
                 }
             }
-        }
-        if (!data.settings.billReminders) {
-            item {
-                InfoBanner(Icons.Rounded.NotificationsOff, c.warning, "Bill reminders are off. You won't get notifications or the daily pop-up.", "Turn on", onOpenSettings)
-            }
-        } else if (!batteryOk && bills.any { it.isOpen }) {
-            item {
-                InfoBanner(
-                    Icons.Rounded.BatteryAlert, c.warning,
-                    "Some phones (vivo, Oppo, Xiaomi) stop apps in the background. Allow BetterSMS so reminders arrive on time.",
-                    "Allow",
-                ) {
-                    val req = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
-                    runCatching { ctx.startActivity(req) }.onFailure {
-                        runCatching { ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        },
+    ) { pad ->
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 12.dp, bottom = bottom + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (!data.settings.billReminders) {
+                item {
+                    InfoBanner(Icons.Rounded.NotificationsOff, c.warning, "Bill reminders are off. You won't get notifications or the daily pop-up.", "Turn on", onOpenSettings)
+                }
+            } else if (!batteryOk && bills.any { it.isOpen }) {
+                item {
+                    InfoBanner(
+                        Icons.Rounded.BatteryAlert, c.warning,
+                        "Some phones (vivo, Oppo, Xiaomi) stop apps in the background. Allow BetterSMS so reminders arrive on time.",
+                        "Allow",
+                    ) {
+                        val req = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
+                        runCatching { ctx.startActivity(req) }.onFailure {
+                            runCatching { ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                        }
                     }
                 }
             }
-        }
-        if (bills.isEmpty()) {
-            item {
-                EmptyState(
-                    Icons.AutoMirrored.Rounded.ReceiptLong,
-                    "No bills found yet",
-                    "Credit card statements, EMI, utility, mobile and insurance bills from your SMS will show up here with reminders before the due date.",
-                )
+            if (bills.isEmpty()) {
+                item {
+                    EmptyState(
+                        Icons.AutoMirrored.Rounded.ReceiptLong,
+                        "No bills found yet",
+                        "Credit card statements, EMI, utility, mobile and insurance bills from your SMS will show up here with reminders before the due date.",
+                    )
+                }
             }
-        }
-        if (attention.isNotEmpty()) {
-            item { SectionTitle("Needs attention") }
-            items(attention, key = { "a-" + it.id }) { b ->
-                BillCard(b, today, { repo.markBill(b.id, BillStatus.PAID) }, { repo.markBill(b.id, BillStatus.UNPAID) }, { onOpenThread(b.threadId, b.address) })
+            if (attention.isNotEmpty()) {
+                item { SectionTitle("Needs attention") }
+                items(attention, key = { "a-" + it.id }) { b ->
+                    BillCard(b, today, { repo.markBill(b.id, BillStatus.PAID) }, { repo.markBill(b.id, BillStatus.UNPAID) }, { onOpenThread(b.threadId, b.address) })
+                }
             }
-        }
-        if (later.isNotEmpty()) {
-            item { SectionTitle("Coming up") }
-            items(later, key = { "l-" + it.id }) { b ->
-                BillCard(b, today, { repo.markBill(b.id, BillStatus.PAID) }, { repo.markBill(b.id, BillStatus.UNPAID) }, { onOpenThread(b.threadId, b.address) })
+            if (later.isNotEmpty()) {
+                item { SectionTitle("Coming up") }
+                items(later, key = { "l-" + it.id }) { b ->
+                    BillCard(b, today, { repo.markBill(b.id, BillStatus.PAID) }, { repo.markBill(b.id, BillStatus.UNPAID) }, { onOpenThread(b.threadId, b.address) })
+                }
             }
-        }
-        if (closed.isNotEmpty()) {
-            item { SectionTitle("Paid & closed") }
-            items(closed, key = { "p-" + it.id }) { b ->
-                BillCard(b, today, { repo.markBill(b.id, BillStatus.PAID) }, { repo.markBill(b.id, BillStatus.UNPAID) }, { onOpenThread(b.threadId, b.address) })
+            if (closed.isNotEmpty()) {
+                item { SectionTitle("Paid & closed") }
+                items(closed, key = { "p-" + it.id }) { b ->
+                    BillCard(b, today, { repo.markBill(b.id, BillStatus.PAID) }, { repo.markBill(b.id, BillStatus.UNPAID) }, { onOpenThread(b.threadId, b.address) })
+                }
             }
         }
     }
@@ -349,9 +355,8 @@ fun BillPopup(
 ) {
     val c = AppTheme.colors
     val total = bills.mapNotNull { it.totalDue }.sum()
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onLater,
-        containerColor = c.dialog,
         shape = RoundedCornerShape(28.dp),
         icon = { Icon(Icons.AutoMirrored.Rounded.ReceiptLong, null, tint = c.accent) },
         title = {

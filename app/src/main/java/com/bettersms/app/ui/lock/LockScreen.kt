@@ -50,6 +50,7 @@ import com.bettersms.app.container
 import com.bettersms.app.security.BiometricAuth
 import com.bettersms.app.security.BiometricStatus
 import com.bettersms.app.ui.common.findActivity
+import com.bettersms.app.ui.components.GlowBackdrop
 import com.bettersms.app.ui.components.TonalButton
 import com.bettersms.app.ui.components.Panel
 import com.bettersms.app.ui.components.panelSurface
@@ -98,6 +99,7 @@ fun LockScreen() {
     val pulse = rememberInfiniteTransition(label = "pulse")
     val scale by pulse.animateFloat(1f, if (animate) 1.12f else 1f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "s")
 
+    GlowBackdrop()
     Column(
         Modifier
             .fillMaxSize()

@@ -31,6 +31,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import com.bettersms.app.ui.theme.Accent
+import com.bettersms.app.ui.theme.AppFont
+import com.bettersms.app.ui.components.FrostedAlertDialog
+import com.bettersms.app.ui.components.TextAction
+import com.bettersms.app.ui.components.panelSurface
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.GppGood
@@ -77,6 +90,7 @@ import com.bettersms.app.sms.SimChoice
 import com.bettersms.app.sms.SimInfo
 import com.bettersms.app.sms.Sims
 import com.bettersms.app.ui.common.rememberRequestDefaultSms
+import com.bettersms.app.ui.components.FrostedScaffold
 import com.bettersms.app.ui.components.Panel
 import com.bettersms.app.ui.components.InsetDivider
 import com.bettersms.app.ui.components.IconCircleButton
@@ -85,7 +99,7 @@ import com.bettersms.app.ui.components.SectionTitle
 import com.bettersms.app.ui.components.SettingRow
 import com.bettersms.app.ui.theme.AppTheme
 
-private enum class Picker { LOCK_TIMEOUT, CLIPBOARD, OTP_DELETE, ACCENT, SIM, BILL_HOUR }
+private enum class Picker { LOCK_TIMEOUT, CLIPBOARD, OTP_DELETE, ACCENT, FONT, SIM, BILL_HOUR }
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> Unit, onBills: () -> Unit = {}) {
@@ -98,6 +112,7 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
     val requestDefault = rememberRequestDefaultSms { container.repo.start() }
     var picker by remember { mutableStateOf<Picker?>(null) }
     var confirmWipe by remember { mutableStateOf(false) }
+    var showLicences by remember { mutableStateOf(false) }
     val multiSimCapable = remember { Sims.isMultiSimCapable(ctx) }
     val phoneGranted = rememberPermissionState(Manifest.permission.READ_PHONE_STATE)
     val sims = remember(phoneGranted) { Sims.active(ctx) }
@@ -124,168 +139,177 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 8.dp, bottom = bottom + 24.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
+    FrostedScaffold(
+        topBar = {
+            Spacer(Modifier.height(top + 4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, end = 16.dp, bottom = 10.dp)) {
                 IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
                 Spacer(Modifier.width(12.dp))
-                Text("Settings", color = c.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                Text("Settings", color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             }
-        }
+        },
+    ) { pad ->
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 12.dp, bottom = bottom + 24.dp),
+        ) {
 
-        item {
-            SectionTitle("Security")
-            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
-                SettingRow(
-                    Icons.Rounded.Fingerprint, "Fingerprint lock",
-                    if (s.appLockEnabled) "Required to open BetterSMS" else "Anyone holding your phone can read your SMS",
-                ) {
-                    AppSwitch(s.appLockEnabled) { on ->
-                        withAuth(if (on) "Enable fingerprint lock" else "Disable fingerprint lock") {
-                            update { it.copy(appLockEnabled = on) }
-                            if (!on) container.lock.onLockDisabled()
+            item {
+                SectionTitle("Security")
+                Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                    SettingRow(
+                        Icons.Rounded.Fingerprint, "Fingerprint lock",
+                        if (s.appLockEnabled) "Required to open BetterSMS" else "Anyone holding your phone can read your SMS",
+                    ) {
+                        AppSwitch(s.appLockEnabled) { on ->
+                            withAuth(if (on) "Enable fingerprint lock" else "Disable fingerprint lock") {
+                                update { it.copy(appLockEnabled = on) }
+                                if (!on) container.lock.onLockDisabled()
+                            }
                         }
                     }
-                }
-                InsetDivider()
-                SettingRow(Icons.Rounded.Timer, "Auto-lock", lockTimeoutLabel(s.lockTimeoutSec), onClick = { picker = Picker.LOCK_TIMEOUT })
-                InsetDivider()
-                SettingRow(Icons.Rounded.VisibilityOff, "Block screenshots", "Also hides the app preview in Recents and stops screen recording") {
-                    AppSwitch(s.blockScreenshots) { on -> update { it.copy(blockScreenshots = on) } }
-                }
-                InsetDivider()
-                SettingRow(Icons.Rounded.NotificationsOff, "Private notifications", "Hide sender and message text in notifications") {
-                    AppSwitch(s.hideNotificationContent) { on -> update { it.copy(hideNotificationContent = on) } }
-                }
-                if (s.appLockEnabled) {
                     InsetDivider()
-                    SettingRow(Icons.Rounded.Lock, "Lock now", null, onClick = { container.lock.lockNow() })
-                }
-            }
-        }
-
-        item {
-            Spacer(Modifier.height(20.dp))
-            SectionTitle("OTP assistant")
-            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
-                SettingRow(Icons.Rounded.Key, "Auto-copy OTPs", "Copy codes the moment they arrive (never for suspicious messages)") {
-                    AppSwitch(s.otpAutoCopy) { on -> update { it.copy(otpAutoCopy = on) } }
-                }
-                InsetDivider()
-                SettingRow(Icons.Rounded.ContentPaste, "Clear clipboard", clipboardLabel(s.clipboardClearSec), onClick = { picker = Picker.CLIPBOARD })
-                InsetDivider()
-                SettingRow(
-                    Icons.Rounded.AutoDelete, "Auto-delete old OTPs",
-                    otpDeleteLabel(s.otpAutoDeleteHours) + if (!isDefault && s.otpAutoDeleteHours > 0) " · needs default SMS app" else "",
-                    onClick = { picker = Picker.OTP_DELETE },
-                )
-            }
-        }
-
-        item {
-            Spacer(Modifier.height(20.dp))
-            SectionTitle("Bill reminders")
-            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
-                SettingRow(
-                    Icons.AutoMirrored.Rounded.ReceiptLong, "Bill reminders",
-                    "Card statements, EMI, utility, mobile and insurance bills: 7, 3, 1 days before and on the due day",
-                ) {
-                    AppSwitch(s.billReminders) { on -> update { it.copy(billReminders = on) } }
-                }
-                if (s.billReminders) {
+                    SettingRow(Icons.Rounded.Timer, "Auto-lock", lockTimeoutLabel(s.lockTimeoutSec), onClick = { picker = Picker.LOCK_TIMEOUT })
                     InsetDivider()
-                    SettingRow(Icons.Rounded.Schedule, "Reminder time", hourLabel(s.billReminderHour), onClick = { picker = Picker.BILL_HOUR })
+                    SettingRow(Icons.Rounded.VisibilityOff, "Block screenshots", "Also hides the app preview in Recents and stops screen recording") {
+                        AppSwitch(s.blockScreenshots) { on -> update { it.copy(blockScreenshots = on) } }
+                    }
+                    InsetDivider()
+                    SettingRow(Icons.Rounded.NotificationsOff, "Private notifications", "Hide sender and message text in notifications") {
+                        AppSwitch(s.hideNotificationContent) { on -> update { it.copy(hideNotificationContent = on) } }
+                    }
+                    if (s.appLockEnabled) {
+                        InsetDivider()
+                        SettingRow(Icons.Rounded.Lock, "Lock now", null, onClick = { container.lock.lockNow() })
+                    }
                 }
-                InsetDivider()
-                SettingRow(
-                    Icons.Rounded.CreditCard, "Your bills", "See what's due and mark bills paid",
-                    onClick = onBills,
-                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textTertiary) },
-                )
             }
-        }
 
-        item {
-            Spacer(Modifier.height(20.dp))
-            SectionTitle("Protection")
-            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
-                SettingRow(Icons.Rounded.GppGood, "Scam & phishing shield", "Detect fake KYC, lottery, job scams and dangerous links", iconTint = c.success) {
-                    AppSwitch(s.scamProtection) { on -> update { it.copy(scamProtection = on) } }
-                }
-                InsetDivider()
-                SettingRow(Icons.Rounded.Link, "Confirm before opening links", "Shows the real website first. Risky links always ask.") {
-                    AppSwitch(s.linkWarnings) { on -> update { it.copy(linkWarnings = on) } }
-                }
-                InsetDivider()
-                SettingRow(Icons.Rounded.Report, "Notify for spam", "Quietly tell me when a scam is filtered") {
-                    AppSwitch(s.notifySpam) { on -> update { it.copy(notifySpam = on) } }
-                }
-                InsetDivider()
-                SettingRow(
-                    Icons.Rounded.Block, "Blocked senders", "${data.blocked.size} blocked", iconTint = c.danger, onClick = onBlocked,
-                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textTertiary) },
-                )
-            }
-        }
-
-        item {
-            Spacer(Modifier.height(20.dp))
-            SectionTitle("General")
-            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
-                SettingRow(
-                    Icons.Rounded.Sms, "Default SMS app",
-                    if (isDefault) "BetterSMS is your SMS app" else "Tap to make BetterSMS your SMS app",
-                    onClick = if (isDefault) null else requestDefault,
-                )
-                if (multiSimCapable || sims.size >= 2) {
+            item {
+                Spacer(Modifier.height(20.dp))
+                SectionTitle("OTP assistant")
+                Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                    SettingRow(Icons.Rounded.Key, "Auto-copy OTPs", "Copy codes the moment they arrive (never for suspicious messages)") {
+                        AppSwitch(s.otpAutoCopy) { on -> update { it.copy(otpAutoCopy = on) } }
+                    }
+                    InsetDivider()
+                    SettingRow(Icons.Rounded.ContentPaste, "Clear clipboard", clipboardLabel(s.clipboardClearSec), onClick = { picker = Picker.CLIPBOARD })
                     InsetDivider()
                     SettingRow(
-                        Icons.Rounded.SimCard, "SIM for sending",
-                        if (!phoneGranted) "Allow phone access to choose between your SIMs" else simLabel(s.sendSim, sims),
-                        onClick = {
-                            if (phoneGranted) picker = Picker.SIM else phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
-                        },
+                        Icons.Rounded.AutoDelete, "Auto-delete old OTPs",
+                        otpDeleteLabel(s.otpAutoDeleteHours) + if (!isDefault && s.otpAutoDeleteHours > 0) " · needs default SMS app" else "",
+                        onClick = { picker = Picker.OTP_DELETE },
                     )
                 }
-                InsetDivider()
-                SettingRow(Icons.Rounded.Palette, "Accent colour", Accent.of(s.accentColor).label, onClick = { picker = Picker.ACCENT }) {
-                    Box(Modifier.size(22.dp).background(Accent.of(s.accentColor).color, CircleShape))
-                }
-                InsetDivider()
-                SettingRow(
-                    Icons.Rounded.Security, "Security Center", "See how protected you are",
-                    onClick = onSecurity,
-                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textTertiary) },
-                )
             }
-        }
 
-        item {
-            Spacer(Modifier.height(20.dp))
-            SectionTitle("Data")
-            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
-                SettingRow(
-                    Icons.Rounded.DeleteForever, "Erase BetterSMS data",
-                    "Resets settings, block list and categories. Your SMS stay on the phone.",
-                    iconTint = c.danger,
-                    onClick = { confirmWipe = true },
-                )
-            }
-        }
-
-        item {
-            Spacer(Modifier.height(24.dp))
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.CloudOff, null, tint = c.textTertiary)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Works 100% offline · no internet permission", color = c.textTertiary, fontSize = 12.sp)
+            item {
+                Spacer(Modifier.height(20.dp))
+                SectionTitle("Bill reminders")
+                Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                    SettingRow(
+                        Icons.AutoMirrored.Rounded.ReceiptLong, "Bill reminders",
+                        "Card statements, EMI, utility, mobile and insurance bills: 7, 3, 1 days before and on the due day",
+                    ) {
+                        AppSwitch(s.billReminders) { on -> update { it.copy(billReminders = on) } }
+                    }
+                    if (s.billReminders) {
+                        InsetDivider()
+                        SettingRow(Icons.Rounded.Schedule, "Reminder time", hourLabel(s.billReminderHour), onClick = { picker = Picker.BILL_HOUR })
+                    }
+                    InsetDivider()
+                    SettingRow(
+                        Icons.Rounded.CreditCard, "Your bills", "See what's due and mark bills paid",
+                        onClick = onBills,
+                        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textTertiary) },
+                    )
                 }
-                Spacer(Modifier.height(4.dp))
-                Text("BetterSMS ${BuildConfig.VERSION_NAME}", color = c.textTertiary, fontSize = 12.sp)
+            }
+
+            item {
+                Spacer(Modifier.height(20.dp))
+                SectionTitle("Protection")
+                Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                    SettingRow(Icons.Rounded.GppGood, "Scam & phishing shield", "Detect fake KYC, lottery, job scams and dangerous links", iconTint = c.success) {
+                        AppSwitch(s.scamProtection) { on -> update { it.copy(scamProtection = on) } }
+                    }
+                    InsetDivider()
+                    SettingRow(Icons.Rounded.Link, "Confirm before opening links", "Shows the real website first. Risky links always ask.") {
+                        AppSwitch(s.linkWarnings) { on -> update { it.copy(linkWarnings = on) } }
+                    }
+                    InsetDivider()
+                    SettingRow(Icons.Rounded.Report, "Notify for spam", "Quietly tell me when a scam is filtered") {
+                        AppSwitch(s.notifySpam) { on -> update { it.copy(notifySpam = on) } }
+                    }
+                    InsetDivider()
+                    SettingRow(
+                        Icons.Rounded.Block, "Blocked senders", "${data.blocked.size} blocked", iconTint = c.danger, onClick = onBlocked,
+                        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textTertiary) },
+                    )
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(20.dp))
+                SectionTitle("General")
+                Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                    SettingRow(
+                        Icons.Rounded.Sms, "Default SMS app",
+                        if (isDefault) "BetterSMS is your SMS app" else "Tap to make BetterSMS your SMS app",
+                        onClick = if (isDefault) null else requestDefault,
+                    )
+                    if (multiSimCapable || sims.size >= 2) {
+                        InsetDivider()
+                        SettingRow(
+                            Icons.Rounded.SimCard, "SIM for sending",
+                            if (!phoneGranted) "Allow phone access to choose between your SIMs" else simLabel(s.sendSim, sims),
+                            onClick = {
+                                if (phoneGranted) picker = Picker.SIM else phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
+                            },
+                        )
+                    }
+                    InsetDivider()
+                    SettingRow(Icons.Rounded.Palette, "Accent colour", Accent.of(s.accentColor).label, onClick = { picker = Picker.ACCENT }) {
+                        Box(Modifier.size(22.dp).background(Accent.of(s.accentColor).color, CircleShape))
+                    }
+                    InsetDivider()
+                    SettingRow(Icons.Rounded.TextFields, "Font", AppFont.of(s.fontChoice).label, onClick = { picker = Picker.FONT }) {
+                        Text("Aa", color = c.textPrimary, fontFamily = AppFont.of(s.fontChoice).family, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    InsetDivider()
+                    SettingRow(
+                        Icons.Rounded.Security, "Security Center", "See how protected you are",
+                        onClick = onSecurity,
+                        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textTertiary) },
+                    )
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(20.dp))
+                SectionTitle("Data")
+                Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                    SettingRow(
+                        Icons.Rounded.DeleteForever, "Erase BetterSMS data",
+                        "Resets settings, block list and categories. Your SMS stay on the phone.",
+                        iconTint = c.danger,
+                        onClick = { confirmWipe = true },
+                    )
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.CloudOff, null, tint = c.textTertiary)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Works 100% offline · no internet permission", color = c.textTertiary, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text("BetterSMS ${BuildConfig.VERSION_NAME}", color = c.textTertiary, fontSize = 12.sp)
+                    TextAction("Font licences", { showLicences = true }, color = c.textSecondary)
+                }
             }
         }
     }
@@ -316,6 +340,11 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
             onDismiss = { picker = null },
             footer = "Only works when BetterSMS is your default SMS app.",
         )
+        Picker.FONT -> FontDialog(
+            selected = s.fontChoice,
+            onSelect = { v -> update { it.copy(fontChoice = v) } },
+            onDismiss = { picker = null },
+        )
         Picker.ACCENT -> ChoiceDialog(
             "Accent colour",
             Accent.entries.map { Choice(it.ordinal, it.label) },
@@ -341,6 +370,8 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
         )
         null -> Unit
     }
+
+    if (showLicences) LicencesDialog { showLicences = false }
 
     if (confirmWipe) {
         ConfirmDialog(
@@ -387,3 +418,64 @@ private fun hourLabel(h: Int) = when {
     else -> "${h - 12} PM"
 }
 
+
+/** Each font option rendered in its own font. */
+@Composable
+private fun FontDialog(selected: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
+    val c = AppTheme.colors
+    FrostedAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Font", color = c.textPrimary) },
+        text = {
+            Column {
+                AppFont.entries.forEach { f ->
+                    val on = f.ordinal == selected
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .then(if (on) Modifier.border(1.5.dp, c.accent, RoundedCornerShape(16.dp)) else Modifier)
+                            .panelSurface(strong = on, shape = RoundedCornerShape(16.dp))
+                            .clickable {
+                                onSelect(f.ordinal)
+                                onDismiss()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Text(f.label, color = if (on) c.accent else c.textPrimary, fontFamily = f.family, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text("482 913 · ₹12,345.67 due 5 Jan", color = c.textSecondary, fontFamily = f.family, fontSize = 14.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close", color = c.accent) } },
+    )
+}
+
+/** Open Font License texts for the bundled fonts. */
+@Composable
+private fun LicencesDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val c = AppTheme.colors
+    val text = remember {
+        listOf("Inter-OFL.txt", "Manrope-OFL.txt", "PlusJakartaSans-OFL.txt").joinToString("\n\n────────\n\n") { name ->
+            runCatching { ctx.assets.open("licenses/$name").bufferedReader().use { it.readText() } }.getOrDefault("")
+        }
+    }
+    FrostedAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Font licences", color = c.textPrimary) },
+        text = {
+            Text(
+                text,
+                color = c.textSecondary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = c.accent) } },
+    )
+}

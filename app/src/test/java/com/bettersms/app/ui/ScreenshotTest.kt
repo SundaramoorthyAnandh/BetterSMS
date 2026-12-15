@@ -68,9 +68,9 @@ class ScreenshotTest {
         compose.mainClock.autoAdvance = false
     }
 
-    private fun snap(name: String, accent: Int = 0, content: @Composable () -> Unit) {
+    private fun snap(name: String, accent: Int = 0, font: Int = 1, content: @Composable () -> Unit) {
         compose.setContent {
-            BetterSmsTheme(accent = accent) {
+            BetterSmsTheme(accent = accent, font = font) {
                 AppBackground { content() }
             }
         }
@@ -87,7 +87,7 @@ class ScreenshotTest {
 
     @Test fun home() = snap("01_home") { HomeScreen({}, {}, {}, {}) }
 
-    @Test fun homeTeal() = snap("02_home_teal", accent = 1) { HomeScreen({}, {}, {}, {}) }
+    @Test fun homeTealManrope() = snap("02_home_teal_manrope", accent = 1, font = 2) { HomeScreen({}, {}, {}, {}) }
 
     @Test fun otpChat() = snap("03_otp_chat") { ConversationScreen(1L, null, null) {} }
 

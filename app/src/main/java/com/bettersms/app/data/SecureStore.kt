@@ -44,6 +44,8 @@ data class AppSettings(
     val notifySpam: Boolean = false,
     /** Index into ui.theme.Accent (0 = blue). */
     val accentColor: Int = 0,
+    /** Index into ui.theme.AppFont (1 = Inter). */
+    val fontChoice: Int = 1,
     /** SimChoice.ASK, SimChoice.PHONE_DEFAULT, or a subscription id. */
     val sendSim: Int = SimChoice.ASK,
     val billReminders: Boolean = true,
@@ -148,6 +150,7 @@ class SecureStore(context: Context) {
             put("linkWarnings", s.linkWarnings)
             put("notifySpam", s.notifySpam)
             put("accentColor", s.accentColor)
+            put("fontChoice", s.fontChoice)
             put("sendSim", s.sendSim)
             put("billReminders", s.billReminders)
             put("billReminderHour", s.billReminderHour)
@@ -191,6 +194,7 @@ class SecureStore(context: Context) {
             linkWarnings = s.optBoolean("linkWarnings", d.linkWarnings),
             notifySpam = s.optBoolean("notifySpam", d.notifySpam),
             accentColor = s.optInt("accentColor", d.accentColor),
+            fontChoice = s.optInt("fontChoice", d.fontChoice),
             sendSim = s.optInt("sendSim", d.sendSim),
             billReminders = s.optBoolean("billReminders", d.billReminders),
             billReminderHour = s.optInt("billReminderHour", d.billReminderHour),

@@ -59,6 +59,7 @@ import com.bettersms.app.container
 import com.bettersms.app.data.SmsRole
 import com.bettersms.app.security.BiometricAuth
 import com.bettersms.app.security.DeviceIntegrity
+import com.bettersms.app.ui.components.FrostedScaffold
 import com.bettersms.app.ui.components.Panel
 import com.bettersms.app.ui.components.InsetDivider
 import com.bettersms.app.ui.components.IconCircleButton
@@ -114,61 +115,65 @@ fun SecurityCenterScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 8.dp, bottom = bottom + 24.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
+    FrostedScaffold(
+        topBar = {
+            Spacer(Modifier.height(top + 4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, end = 16.dp, bottom = 10.dp)) {
                 IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
                 Spacer(Modifier.width(12.dp))
-                Text("Security Center", color = c.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                Text("Security Center", color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             }
-        }
-        item {
-            Panel(Modifier.fillMaxWidth(), strong = true) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-                        val track = c.divider
-                        val ring = if (scored.none { it.ok == false }) c.success else if (score >= 0.7f) c.warning else c.danger
-                        Canvas(Modifier.size(96.dp)) {
-                            val stroke = 10.dp.toPx()
-                            val inset = stroke / 2
-                            val arcSize = Size(size.width - stroke, size.height - stroke)
-                            drawArc(track, -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-                            drawArc(
-                                ring,
-                                -90f, 360f * score, false, Offset(inset, inset), arcSize,
-                                style = Stroke(stroke, cap = StrokeCap.Round),
-                            )
+        },
+    ) { pad ->
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 12.dp, bottom = bottom + 24.dp),
+        ) {
+            item {
+                Panel(Modifier.fillMaxWidth(), strong = true) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                            val track = c.divider
+                            val ring = if (scored.none { it.ok == false }) c.success else if (score >= 0.7f) c.warning else c.danger
+                            Canvas(Modifier.size(96.dp)) {
+                                val stroke = 10.dp.toPx()
+                                val inset = stroke / 2
+                                val arcSize = Size(size.width - stroke, size.height - stroke)
+                                drawArc(track, -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                                drawArc(
+                                    ring,
+                                    -90f, 360f * score, false, Offset(inset, inset), arcSize,
+                                    style = Stroke(stroke, cap = StrokeCap.Round),
+                                )
+                            }
+                            Text("${(score * 100).toInt()}", color = c.textPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         }
-                        Text("${(score * 100).toInt()}", color = c.textPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.width(18.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            when {
-                                scored.none { it.ok == false } -> "Fully protected"
-                                score >= 0.7f -> "Almost there"
-                                else -> "Needs attention"
-                            },
-                            color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text("$good of ${scored.size} protections active", color = c.textSecondary, fontSize = 14.sp)
-                        Spacer(Modifier.height(4.dp))
-                        Text("${data.blocked.size} senders blocked · ${inbox.threatsDetected} threats caught", color = c.textTertiary, fontSize = 12.sp)
+                        Spacer(Modifier.width(18.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                when {
+                                    scored.none { it.ok == false } -> "Fully protected"
+                                    score >= 0.7f -> "Almost there"
+                                    else -> "Needs attention"
+                                },
+                                color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text("$good of ${scored.size} protections active", color = c.textSecondary, fontSize = 14.sp)
+                            Spacer(Modifier.height(4.dp))
+                            Text("${data.blocked.size} senders blocked · ${inbox.threatsDetected} threats caught", color = c.textTertiary, fontSize = 12.sp)
+                        }
                     }
                 }
+                Spacer(Modifier.height(20.dp))
+                SectionTitle("Checks")
             }
-            Spacer(Modifier.height(20.dp))
-            SectionTitle("Checks")
-        }
-        item {
-            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
-                checks.forEachIndexed { i, ch ->
-                    if (i > 0) InsetDivider()
-                    CheckRow(ch)
+            item {
+                Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                    checks.forEachIndexed { i, ch ->
+                        if (i > 0) InsetDivider()
+                        CheckRow(ch)
+                    }
                 }
             }
         }

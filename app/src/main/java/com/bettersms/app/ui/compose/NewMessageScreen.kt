@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bettersms.app.container
 import com.bettersms.app.ui.common.Avatar
 import com.bettersms.app.ui.common.hasPermission
+import com.bettersms.app.ui.components.FrostedScaffold
 import com.bettersms.app.ui.components.Panel
 import com.bettersms.app.ui.components.IconCircleButton
 import com.bettersms.app.ui.components.FieldBox
@@ -98,8 +100,10 @@ fun NewMessageScreen(onBack: () -> Unit, onPick: (address: String) -> Unit) {
     }
     val typedNumber = q.takeIf { it.count(Char::isDigit) >= 3 && it.all { ch -> ch.isDigit() || ch in "+ -()" } }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    FrostedScaffold(
+        modifier = Modifier.imePadding(),
+        topBar = {
+        Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
             Spacer(Modifier.width(12.dp))
             Text("New message", color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
@@ -115,8 +119,12 @@ fun NewMessageScreen(onBack: () -> Unit, onPick: (address: String) -> Unit) {
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth(),
         )
+            Spacer(Modifier.height(12.dp))
+        },
+    ) { pad ->
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (typedNumber != null) {

@@ -10,7 +10,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import com.bettersms.app.R
 import androidx.compose.ui.unit.sp
 
 /** The one bright colour the user picks; everything else is black and greys. */
@@ -28,7 +33,38 @@ enum class Accent(val label: String, val color: Color) {
     }
 }
 
-/** AMOLED palette: true black background, a few greys for depth, one accent. */
+/** Bundled sans fonts (SIL Open Font License); SYSTEM uses the phone's own font. */
+enum class AppFont(val label: String, val family: FontFamily) {
+    SYSTEM("System", FontFamily.Default),
+    INTER(
+        "Inter",
+        FontFamily(
+            Font(R.font.inter_regular, FontWeight.Normal), Font(R.font.inter_medium, FontWeight.Medium),
+            Font(R.font.inter_semibold, FontWeight.SemiBold), Font(R.font.inter_bold, FontWeight.Bold),
+        ),
+    ),
+    MANROPE(
+        "Manrope",
+        FontFamily(
+            Font(R.font.manrope_regular, FontWeight.Normal), Font(R.font.manrope_medium, FontWeight.Medium),
+            Font(R.font.manrope_semibold, FontWeight.SemiBold), Font(R.font.manrope_bold, FontWeight.Bold),
+        ),
+    ),
+    PLUS_JAKARTA(
+        "Plus Jakarta Sans",
+        FontFamily(
+            Font(R.font.plusjakarta_regular, FontWeight.Normal), Font(R.font.plusjakarta_medium, FontWeight.Medium),
+            Font(R.font.plusjakarta_semibold, FontWeight.SemiBold), Font(R.font.plusjakarta_bold, FontWeight.Bold),
+        ),
+    ),
+    ;
+
+    companion object {
+        fun of(index: Int): AppFont = entries.getOrElse(index) { INTER }
+    }
+}
+
+/** Dark frosted palette: black base, accent glow behind translucent glass, one accent. */
 @Immutable
 data class Palette(
     val background: Color,
@@ -48,6 +84,17 @@ data class Palette(
     val danger: Color,
     val warning: Color,
     val success: Color,
+    /** Translucent glass fills and their rim. */
+    val glass: Color,
+    val glassStrong: Color,
+    val glassBorder: Color,
+    /** Tint laid over the blur of frosted bars and dialogs. */
+    val frostTint: Color,
+    /** Used instead of blur where the phone can't blur (Android 11 and older). */
+    val frostFallback: Color,
+    /** Soft glows painted behind everything so the glass has something to frost. */
+    val glowA: Color,
+    val glowB: Color,
 ) {
     val accentSoft: Color get() = accent.copy(alpha = 0.16f)
 }
@@ -67,6 +114,13 @@ fun paletteFor(accent: Accent): Palette = Palette(
     danger = Color(0xFFFF5C5C),
     warning = Color(0xFFFFB020),
     success = Color(0xFF34D399),
+    glass = Color.White.copy(alpha = 0.06f),
+    glassStrong = Color.White.copy(alpha = 0.10f),
+    glassBorder = Color.White.copy(alpha = 0.10f),
+    frostTint = Color(0xFF0A0A0C).copy(alpha = 0.55f),
+    frostFallback = Color(0xFF121215).copy(alpha = 0.94f),
+    glowA = accent.color.copy(alpha = 0.42f),
+    glowB = lerp(accent.color, Color.White, 0.25f).copy(alpha = 0.20f),
 )
 
 val LocalPalette = staticCompositionLocalOf { paletteFor(Accent.BLUE) }
@@ -76,19 +130,27 @@ object AppTheme {
         @Composable get() = LocalPalette.current
 }
 
-private val AppTypography = Typography().let { t ->
-    t.copy(
-        headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
-        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        labelLarge = t.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+private fun typographyFor(family: FontFamily): Typography {
+    val t = Typography()
+    fun TextStyle.f() = copy(fontFamily = family)
+    return Typography(
+        displayLarge = t.displayLarge.f(), displayMedium = t.displayMedium.f(), displaySmall = t.displaySmall.f(),
+        headlineLarge = TextStyle(fontFamily = family, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
+        headlineMedium = t.headlineMedium.f(),
+        headlineSmall = t.headlineSmall.f().copy(fontWeight = FontWeight.SemiBold),
+        titleLarge = t.titleLarge.f().copy(fontWeight = FontWeight.SemiBold),
+        titleMedium = t.titleMedium.f().copy(fontWeight = FontWeight.SemiBold),
+        titleSmall = t.titleSmall.f(),
+        bodyLarge = t.bodyLarge.f(), bodyMedium = t.bodyMedium.f(), bodySmall = t.bodySmall.f(),
+        labelLarge = t.labelLarge.f().copy(fontWeight = FontWeight.SemiBold),
+        labelMedium = t.labelMedium.f(), labelSmall = t.labelSmall.f(),
     )
 }
 
 @Composable
-fun BetterSmsTheme(accent: Int = 0, content: @Composable () -> Unit) {
+fun BetterSmsTheme(accent: Int = 0, font: Int = 1, content: @Composable () -> Unit) {
     val p = paletteFor(Accent.of(accent))
+    val typography = remember(font) { typographyFor(AppFont.of(font).family) }
     val scheme = darkColorScheme(
         primary = p.accent,
         onPrimary = p.onAccent,
@@ -106,6 +168,6 @@ fun BetterSmsTheme(accent: Int = 0, content: @Composable () -> Unit) {
         error = p.danger,
     )
     CompositionLocalProvider(LocalPalette provides p) {
-        MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
     }
 }

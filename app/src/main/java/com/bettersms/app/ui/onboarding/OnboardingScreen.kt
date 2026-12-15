@@ -56,6 +56,7 @@ import com.bettersms.app.ui.common.findActivity
 import com.bettersms.app.ui.common.rememberIsDefaultSmsApp
 import com.bettersms.app.ui.common.rememberPermissionState
 import com.bettersms.app.ui.common.rememberRequestDefaultSms
+import com.bettersms.app.ui.components.GlowBackdrop
 import com.bettersms.app.ui.components.TonalButton
 import com.bettersms.app.ui.components.Panel
 import com.bettersms.app.ui.components.PrimaryButton
@@ -81,6 +82,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
     }
     val requestDefault = rememberRequestDefaultSms { container.repo.start() }
 
+    GlowBackdrop()
     Column(
         Modifier
             .fillMaxSize()

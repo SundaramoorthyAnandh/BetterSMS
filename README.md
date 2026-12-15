@@ -1,13 +1,13 @@
 # BetterSMS
 
-A smart, private SMS manager for Android with a clean AMOLED-black look and one accent colour you pick.
+A smart, private SMS manager for Android with a dark frosted-glass look, an accent colour you pick and a choice of fonts.
 Every message is sorted automatically, OTPs get their own assistant, scams are flagged before you
 tap, and the whole app sits behind your fingerprint. It has **no internet permission**, so nothing
 leaves your phone.
 
-| Home | Teal accent | OTP | Scam warning |
+| Home | Teal + Manrope | OTP | Scam warning |
 |---|---|---|---|
-| ![](docs/screenshots/01_home.jpg) | ![](docs/screenshots/02_home_teal.jpg) | ![](docs/screenshots/03_otp_chat.jpg) | ![](docs/screenshots/04_scam_chat.jpg) |
+| ![](docs/screenshots/01_home.jpg) | ![](docs/screenshots/02_home_teal_manrope.jpg) | ![](docs/screenshots/03_otp_chat.jpg) | ![](docs/screenshots/04_scam_chat.jpg) |
 
 | Settings | Security Center | Fingerprint lock | Onboarding |
 |---|---|---|---|
@@ -19,7 +19,7 @@ leaves your phone.
 
 ## Install
 
-1. Download `dist/BetterSMS-v1.3.0.apk` from this repo, or the `BetterSMS-apk` artifact of the latest
+1. Download `dist/BetterSMS-v1.4.0.apk` from this repo, or the `BetterSMS-apk` artifact of the latest
    **Build APK** GitHub Actions run.
 2. Open it on your phone and allow "Install unknown apps" for your browser or file manager when asked.
 3. Follow the 3 setup steps: allow SMS access, make BetterSMS your default SMS app (recommended), and
@@ -63,10 +63,15 @@ Transaction alerts show the amount as a debit or credit pill.
 - Replies from a notification go out on the SIM the message arrived on, unless you picked a fixed SIM.
 
 ### Look
-- True-black (AMOLED) background: saves battery on AMOLED screens and is easy on the eyes at night.
-- Flat, compact inbox rows instead of cards; no gradients or blurred backgrounds.
-- One accent colour for buttons, unread counts and highlights. Pick it in **Settings › Accent
-  colour**: Blue (default), Teal, Green, Orange, Pink or Purple.
+- Dark frosted glass: a still, soft glow in your accent colour sits behind everything. The top bar,
+  search, filter chips and message box are real backdrop blur (Android 12+), so messages blur as they
+  scroll under them. Cards and settings groups are translucent glass. Dialogs blur the app behind them
+  where the phone allows it. On Android 11 and older, the bars use a solid dark fill instead of blur.
+- Compact inbox rows (no card per message) and solid accent buttons (no gradients).
+- **Settings › Accent colour**: Blue (default), Teal, Green, Orange, Pink or Purple.
+- **Settings › Font**: Inter (default), Manrope, Plus Jakarta Sans, or your phone's own font. The
+  picker previews each one. The bundled fonts are under the SIL Open Font License; the licence texts
+  are in Settings › Font licences and `app/src/main/assets/licenses/`.
 
 ### Bill reminders
 - BetterSMS reads bills from SMS sent by banks, card issuers, lenders, insurers, utilities and mobile
@@ -167,5 +172,5 @@ app/src/main/java/com/bettersms/app/
   sms/        Receivers (SMS_DELIVER / SMS_RECEIVED / WAP_PUSH), SmsSender, HeadlessSmsSendService
   notify/     Notifier (channels, OTP Copy action, direct reply), NotificationActionReceiver
   security/   AppLockManager, BiometricAuth, ClipboardGuard, DeviceIntegrity
-  ui/         AMOLED theme + components, Home, Conversation, New message, Lock, Onboarding, Settings, Security Center
+  ui/         Frosted theme, fonts + components, Home, Conversation, New message, Lock, Onboarding, Settings, Security Center
 ```

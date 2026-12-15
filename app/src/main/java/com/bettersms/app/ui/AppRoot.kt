@@ -79,7 +79,7 @@ fun AppRoot(pendingNav: StateFlow<NavRequest?>, onNavConsumed: () -> Unit) {
     val settings = data.settings
     val showLock = locked && settings.appLockEnabled
 
-    BetterSmsTheme(accent = settings.accentColor) {
+    BetterSmsTheme(accent = settings.accentColor, font = settings.fontChoice) {
         AppBackground {
             if (!settings.onboardingDone) {
                 OnboardingScreen(onDone = {})

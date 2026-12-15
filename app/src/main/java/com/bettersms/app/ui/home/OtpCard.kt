@@ -98,7 +98,7 @@ fun OtpCard(message: SmsMessage, senderName: String, now: Long, onOpen: () -> Un
                 color = if (active) c.textPrimary else c.textTertiary,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
+                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                 letterSpacing = 2.sp,
             )
             PrimaryButton(
