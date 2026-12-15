@@ -16,8 +16,8 @@ android {
         applicationId = "com.bettersms.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4.0"
+        versionCode = 6
+        versionName = "1.4.1"
     }
 
     signingConfigs {
@@ -27,6 +27,10 @@ android {
                 storePassword = System.getenv("BETTERSMS_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("BETTERSMS_KEY_ALIAS")
                 keyPassword = System.getenv("BETTERSMS_KEY_PASSWORD")
+                // Sign with every scheme: some OEM installers (e.g. vivo's) still check v1 JAR signing.
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
