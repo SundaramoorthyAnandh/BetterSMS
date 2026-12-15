@@ -108,13 +108,13 @@ import com.bettersms.app.ui.common.rememberPermissionState
 import com.bettersms.app.sms.SimInfo
 import com.bettersms.app.sms.Sims
 import com.bettersms.app.ui.common.rememberRequestDefaultSms
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.GlassIconButton
-import com.bettersms.app.ui.glass.GlassTextField
-import com.bettersms.app.ui.glass.Pill
-import com.bettersms.app.ui.glass.glassSurface
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.IconCircleButton
+import com.bettersms.app.ui.components.FieldBox
+import com.bettersms.app.ui.components.Pill
+import com.bettersms.app.ui.components.panelSurface
 import com.bettersms.app.ui.home.copyOtp
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.theme.AppTheme
 import com.bettersms.app.ui.theme.color
 import com.bettersms.app.ui.theme.icon
 import kotlinx.coroutines.launch
@@ -145,7 +145,7 @@ fun ConversationScreen(
     val repo = container.repo
     val state by repo.state.collectAsStateWithLifecycle()
     val settings by container.store.data.collectAsStateWithLifecycle()
-    val c = Glass.colors
+    val c = AppTheme.colors
     val scope = rememberCoroutineScope()
     val isDefault = rememberIsDefaultSmsApp()
     val requestDefault = rememberRequestDefaultSms { repo.start() }
@@ -249,14 +249,11 @@ fun ConversationScreen(
         Row(
             Modifier
                 .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .glassSurface(strong = true, shape = RoundedCornerShape(28.dp))
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack, size = 40.dp)
+            IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack, size = 40.dp)
             Spacer(Modifier.width(8.dp))
             Avatar(title, sender, if (sender.isBusiness || conv?.category == Category.SPAM) conv?.category else null, size = 40.dp)
             Spacer(Modifier.width(10.dp))
@@ -276,13 +273,13 @@ fun ConversationScreen(
                 )
             }
             if (sender.type == SenderType.PHONE) {
-                GlassIconButton(Icons.Rounded.Call, "Call", {
+                IconCircleButton(Icons.Rounded.Call, "Call", {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$targetAddress"))) }
                 }, size = 40.dp)
                 Spacer(Modifier.width(6.dp))
             }
             Box {
-                GlassIconButton(Icons.Rounded.MoreVert, "More options", { menuOpen = true }, size = 40.dp)
+                IconCircleButton(Icons.Rounded.MoreVert, "More options", { menuOpen = true }, size = 40.dp)
                 DropdownMenu(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
@@ -388,7 +385,7 @@ fun ConversationScreen(
                 verticalAlignment = Alignment.Bottom,
             ) {
                 Column(Modifier.weight(1f)) {
-                    GlassTextField(
+                    FieldBox(
                         value = text,
                         onValueChange = { text = it },
                         placeholder = "Message",
@@ -416,15 +413,14 @@ fun ConversationScreen(
                         .size(52.dp)
                         .clip(CircleShape)
                         .background(
-                            if (canSend) Brush.linearGradient(listOf(c.accent, c.accentEnd))
-                            else Brush.linearGradient(listOf(c.glassFillStrong, c.glassFillStrong)),
+                            if (canSend) c.accent else c.surfaceHigh,
                         )
                         .clickable(enabled = canSend, role = Role.Button) {
                             requestSend(SimRequest.Send(text.trim()))
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = if (canSend) Color.White else c.textTertiary, modifier = Modifier.size(22.dp))
+                    Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = if (canSend) c.onAccent else c.textTertiary, modifier = Modifier.size(22.dp))
                 }
             }
         } else if (targetAddress.isNotBlank()) {
@@ -515,11 +511,11 @@ private sealed interface SimRequest {
 
 @Composable
 private fun SimChip(label: String, color: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     Row(
         modifier
             .clip(CircleShape)
-            .glassSurface(strong = true, shape = CircleShape)
+            .panelSurface(strong = true, shape = CircleShape)
             .clickable(role = Role.Button, onClickLabel = "Choose SIM", onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -540,7 +536,7 @@ internal fun SimPickerDialog(
     onPick: (subId: Int, always: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     var always by remember { mutableStateOf(false) }
     val defaultSub = remember { Sims.defaultSmsSubId() }
     androidx.compose.material3.AlertDialog(
@@ -557,7 +553,7 @@ internal fun SimPickerDialog(
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .glassSurface(strong = sim.subId == receivedOn, shape = RoundedCornerShape(18.dp))
+                            .panelSurface(strong = sim.subId == receivedOn, shape = RoundedCornerShape(18.dp))
                             .clickable { onPick(sim.subId, always) }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -606,8 +602,8 @@ internal fun SimPickerDialog(
 
 @Composable
 private fun Banner(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, text: String, action: String?, onAction: () -> Unit) {
-    val c = Glass.colors
-    GlassCard(
+    val c = AppTheme.colors
+    Panel(
         Modifier
             .padding(horizontal = 12.dp)
             .fillMaxWidth(),
@@ -641,13 +637,9 @@ private fun DayHeader(day: LocalDate) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Text(
             formatDayHeader(day),
-            color = Glass.colors.textSecondary,
+            color = AppTheme.colors.textTertiary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier
-                .clip(CircleShape)
-                .glassSurface(shape = CircleShape)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
         )
     }
 }
@@ -655,15 +647,15 @@ private fun DayHeader(day: LocalDate) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageBubble(m: SmsMessage, simLabel: String?, onLink: (LinkInfo) -> Unit, onTap: () -> Unit, onLongPress: () -> Unit) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     val ctx = LocalContext.current
     val incoming = m.isIncoming
     val shape = if (incoming) RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp) else RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
     val threat = m.threat
     val danger = threat.level == ThreatLevel.DANGEROUS
-    val textColor = if (incoming) c.textPrimary else Color.White
+    val textColor = if (incoming) c.textPrimary else c.onAccent
     val linkColor = when {
-        !incoming -> Color.White
+        !incoming -> c.onAccent
         danger -> c.danger
         else -> c.accent
     }
@@ -699,8 +691,8 @@ private fun MessageBubble(m: SmsMessage, simLabel: String?, onLink: (LinkInfo) -
                 Modifier
                     .clip(shape)
                     .then(
-                        if (incoming) Modifier.glassSurface(strong = true, tint = if (threat.isThreat) (if (danger) c.danger else c.warning) else null, shape = shape)
-                        else Modifier.background(Brush.linearGradient(listOf(c.accent, c.accentEnd)), shape),
+                        if (incoming) Modifier.panelSurface(strong = true, tint = if (threat.isThreat) (if (danger) c.danger else c.warning) else null, shape = shape)
+                        else Modifier.background(c.accent, shape),
                     )
                     .then(if (danger) Modifier.border(1.5.dp, c.danger.copy(alpha = 0.7f), shape) else Modifier)
                     .combinedClickable(onClick = onTap, onLongClick = onLongPress)
@@ -713,7 +705,7 @@ private fun MessageBubble(m: SmsMessage, simLabel: String?, onLink: (LinkInfo) -
                     Row(
                         Modifier
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Category.OTP.color.copy(alpha = if (c.isDark) 0.25f else 0.12f))
+                            .background(c.background)
                             .clickable { copyOtp(ctx, otp.code) }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -784,7 +776,7 @@ private fun MessageActionsDialog(
     onDelete: () -> Unit,
     onRequestDefault: () -> Unit,
 ) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     val ctx = LocalContext.current
     var confirm by remember { mutableStateOf(false) }
     if (confirm) {
@@ -838,7 +830,7 @@ private fun MessageActionsDialog(
 }
 
 @Composable
-private fun ActionRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = Glass.colors.textPrimary, onClick: () -> Unit) {
+private fun ActionRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = AppTheme.colors.textPrimary, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

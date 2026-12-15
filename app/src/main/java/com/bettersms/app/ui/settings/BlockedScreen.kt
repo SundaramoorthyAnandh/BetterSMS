@@ -35,17 +35,17 @@ import com.bettersms.app.container
 import com.bettersms.app.ui.common.Avatar
 import com.bettersms.app.ui.common.EmptyState
 import com.bettersms.app.ui.common.formatListTime
-import com.bettersms.app.ui.glass.GlassButton
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.GlassIconButton
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.components.TonalButton
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.IconCircleButton
+import com.bettersms.app.ui.theme.AppTheme
 
 private data class BlockedEntry(val key: String, val name: String, val lastBody: String?, val lastDate: Long?, val count: Int, val threadId: Long?)
 
 @Composable
 fun BlockedScreen(onBack: () -> Unit, onOpenThread: (Long) -> Unit) {
     val ctx = LocalContext.current
-    val c = Glass.colors
+    val c = AppTheme.colors
     val container = remember { ctx.container() }
     val data by container.store.data.collectAsStateWithLifecycle()
     val inbox by container.repo.state.collectAsStateWithLifecycle()
@@ -74,7 +74,7 @@ fun BlockedScreen(onBack: () -> Unit, onOpenThread: (Long) -> Unit) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+                IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
                 Spacer(Modifier.width(12.dp))
                 Text("Blocked senders", color = c.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -85,7 +85,7 @@ fun BlockedScreen(onBack: () -> Unit, onOpenThread: (Long) -> Unit) {
             }
         }
         items(entries, key = { it.key }) { e ->
-            GlassCard(
+            Panel(
                 Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 onClick = e.threadId?.let { id -> { onOpenThread(id) } },
@@ -104,7 +104,7 @@ fun BlockedScreen(onBack: () -> Unit, onOpenThread: (Long) -> Unit) {
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    GlassButton("Unblock", onClick = { container.repo.unblock(e.key) }, contentColor = c.accent, height = 38.dp)
+                    TonalButton("Unblock", onClick = { container.repo.unblock(e.key) }, contentColor = c.accent, height = 38.dp)
                 }
             }
         }

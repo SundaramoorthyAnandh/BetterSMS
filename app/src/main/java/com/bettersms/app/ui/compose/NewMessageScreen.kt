@@ -43,11 +43,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bettersms.app.container
 import com.bettersms.app.ui.common.Avatar
 import com.bettersms.app.ui.common.hasPermission
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.GlassIconButton
-import com.bettersms.app.ui.glass.GlassTextField
-import com.bettersms.app.ui.glass.SectionTitle
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.IconCircleButton
+import com.bettersms.app.ui.components.FieldBox
+import com.bettersms.app.ui.components.SectionTitle
+import com.bettersms.app.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -57,7 +57,7 @@ private data class Recipient(val name: String, val number: String)
 @Composable
 fun NewMessageScreen(onBack: () -> Unit, onPick: (address: String) -> Unit) {
     val ctx = LocalContext.current
-    val c = Glass.colors
+    val c = AppTheme.colors
     val repo = remember { ctx.container().repo }
     val state by repo.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
@@ -100,11 +100,11 @@ fun NewMessageScreen(onBack: () -> Unit, onPick: (address: String) -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+            IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
             Spacer(Modifier.width(12.dp))
             Text("New message", color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
         }
-        GlassTextField(
+        FieldBox(
             value = query,
             onValueChange = { query = it },
             placeholder = "Name or phone number",
@@ -121,7 +121,7 @@ fun NewMessageScreen(onBack: () -> Unit, onPick: (address: String) -> Unit) {
         ) {
             if (typedNumber != null) {
                 item {
-                    GlassCard(Modifier.fillMaxWidth(), strong = true, onClick = { onPick(typedNumber) }) {
+                    Panel(Modifier.fillMaxWidth(), strong = true, onClick = { onPick(typedNumber) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.AutoMirrored.Rounded.Send, null, tint = c.accent)
                             Spacer(Modifier.width(12.dp))
@@ -148,8 +148,8 @@ fun NewMessageScreen(onBack: () -> Unit, onPick: (address: String) -> Unit) {
 
 @Composable
 private fun RecipientRow(name: String, number: String, onClick: () -> Unit) {
-    val c = Glass.colors
-    GlassCard(
+    val c = AppTheme.colors
+    Panel(
         Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         onClick = onClick,

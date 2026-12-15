@@ -23,6 +23,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.bettersms.app.ui.components.TextAction
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -76,14 +81,13 @@ import com.bettersms.app.ui.common.formatListTime
 import com.bettersms.app.ui.common.rememberIsDefaultSmsApp
 import com.bettersms.app.ui.common.rememberNow
 import com.bettersms.app.ui.common.rememberRequestDefaultSms
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.GlassChip
-import com.bettersms.app.ui.glass.GlassIconButton
-import com.bettersms.app.ui.glass.GlassTextField
-import com.bettersms.app.ui.glass.GradientButton
-import com.bettersms.app.ui.glass.Pill
-import com.bettersms.app.ui.theme.AllInboxIcon
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.FilterPill
+import com.bettersms.app.ui.components.IconCircleButton
+import com.bettersms.app.ui.components.FieldBox
+import com.bettersms.app.ui.components.PrimaryButton
+import com.bettersms.app.ui.components.Pill
+import com.bettersms.app.ui.theme.AppTheme
 import com.bettersms.app.ui.theme.color
 import com.bettersms.app.ui.theme.icon
 
@@ -98,7 +102,7 @@ fun HomeScreen(
     val ctx = LocalContext.current
     val container = remember { ctx.container() }
     val state by container.repo.state.collectAsStateWithLifecycle()
-    val c = Glass.colors
+    val c = AppTheme.colors
     var tabName by rememberSaveable { mutableStateOf<String?>(null) }
     val tab = tabName?.let { runCatching { Category.valueOf(it) }.getOrNull() }
     var query by rememberSaveable { mutableStateOf("") }
@@ -134,44 +138,44 @@ fun HomeScreen(
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    val hPad = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 12.dp, bottom = bottom + 104.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(top = top + 8.dp, bottom = bottom + 96.dp),
         ) {
             item(key = "header") {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                ) {
                     Column(Modifier.weight(1f)) {
                         Text("Messages", style = androidx.compose.material3.MaterialTheme.typography.headlineLarge, color = c.textPrimary)
                         Text(
                             buildString {
                                 append(if (state.totalUnread > 0) "${state.totalUnread} unread" else "All caught up")
-                                if (activeOtps.isNotEmpty()) append(" · ${activeOtps.size} active OTP")
-                                if (state.threatsDetected > 0) append(" · ${state.threatsDetected} threats caught")
+                                if (billsDue.isNotEmpty()) append(" · ${billsDue.size} to pay")
+                                if (state.threatsDetected > 0) append(" · ${state.threatsDetected} scams caught")
                             },
                             color = c.textSecondary,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                         )
                     }
-                    GlassIconButton(
-                        Icons.AutoMirrored.Rounded.ReceiptLong, "Bills", onBills,
-                        tint = if (billsDue.isNotEmpty()) c.warning else c.textPrimary,
-                        badge = billsDue.isNotEmpty(),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    GlassIconButton(Icons.Rounded.Shield, "Security center", onSecurity, tint = c.accent)
-                    Spacer(Modifier.width(10.dp))
-                    GlassIconButton(Icons.Rounded.Settings, "Settings", onSettings)
+                    IconCircleButton(Icons.AutoMirrored.Rounded.ReceiptLong, "Bills", onBills, badge = billsDue.isNotEmpty())
+                    IconCircleButton(Icons.Rounded.Shield, "Security center", onSecurity)
+                    IconCircleButton(Icons.Rounded.Settings, "Settings", onSettings)
                 }
             }
             item(key = "search") {
-                GlassTextField(
+                FieldBox(
                     value = query,
                     onValueChange = { query = it },
                     placeholder = "Search messages",
                     leadingIcon = Icons.Rounded.Search,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .fillMaxWidth(),
                     trailing = if (query.isNotEmpty()) {
                         {
                             Icon(
@@ -188,17 +192,18 @@ fun HomeScreen(
             item(key = "chips") {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     item {
-                        GlassChip("All", tab == null, { tabName = null }, icon = AllInboxIcon, badge = state.totalUnread)
+                        FilterPill("All", tab == null, { tabName = null }, badge = state.totalUnread)
                     }
                     items(Category.entries.toList()) { cat ->
                         val badge = if (cat == Category.OTP) activeOtps.size else state.unreadByCategory[cat] ?: 0
-                        GlassChip(cat.label, tab == cat, { tabName = cat.name }, icon = cat.icon, accent = cat.color, badge = badge)
+                        FilterPill(cat.label, tab == cat, { tabName = cat.name }, badge = badge)
                     }
                 }
+                Spacer(Modifier.height(8.dp))
             }
 
             if (!state.loading && !state.hasPermission) {
@@ -208,7 +213,7 @@ fun HomeScreen(
                         "Allow SMS access",
                         "BetterSMS reads your messages on this phone only to sort them, find OTPs and catch scams. Nothing is uploaded — the app has no internet access.",
                     ) {
-                        GradientButton("Allow access", onClick = { permLauncher.launch(SMS_PERMISSIONS) })
+                        PrimaryButton("Allow access", onClick = { permLauncher.launch(SMS_PERMISSIONS) })
                     }
                 }
                 return@LazyColumn
@@ -216,18 +221,16 @@ fun HomeScreen(
 
             if (!isDefault) {
                 item(key = "default") {
-                    GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
+                    Panel(hPad.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Shield, null, tint = c.accent, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.width(10.dp))
                             Text(
                                 "Make BetterSMS your default SMS app to block senders, delete messages and auto-clean old OTPs.",
                                 color = c.textSecondary,
                                 fontSize = 13.sp,
+                                lineHeight = 17.sp,
                                 modifier = Modifier.weight(1f),
                             )
-                            Spacer(Modifier.width(10.dp))
-                            GradientButton("Set", onClick = requestDefault, height = 38.dp)
+                            TextAction("Set default", requestDefault)
                         }
                     }
                 }
@@ -240,18 +243,18 @@ fun HomeScreen(
                     }
                 }
                 items(otps, key = { "otp-${it.id}" }) { m ->
-                    OtpCard(m, nameFor(m), now, onOpen = { onOpenThread(m.threadId) })
+                    OtpCard(m, nameFor(m), now, onOpen = { onOpenThread(m.threadId) }, modifier = hPad)
                 }
                 return@LazyColumn
             }
 
             if ((tab == null || tab == Category.BILLS) && q.isEmpty() && billsDue.isNotEmpty()) {
-                item(key = "bills-due") { BillsSummaryCard(billsDue, today, onBills) }
+                item(key = "bills-due") { Box(hPad) { BillsSummaryCard(billsDue, today, onBills) } }
             }
 
             if (tab == null && q.isEmpty() && activeOtps.isNotEmpty()) {
                 items(activeOtps, key = { "active-${it.id}" }) { m ->
-                    OtpCard(m, nameFor(m), now, onOpen = { onOpenThread(m.threadId) })
+                    OtpCard(m, nameFor(m), now, onOpen = { onOpenThread(m.threadId) }, modifier = hPad)
                 }
             }
 
@@ -271,113 +274,114 @@ fun HomeScreen(
             }
         }
 
-        // Floating compose button
-        Box(
+        // "Start chat" button
+        Row(
             Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(20.dp)
-                .size(60.dp)
-                .shadow(16.dp, CircleShape, ambientColor = c.accent, spotColor = c.accent)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(c.accent, c.accentEnd)))
+                .padding(16.dp)
+                .height(56.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(c.accent)
                 .clickable(role = Role.Button, onClick = onNewMessage)
-                .semantics { contentDescription = "New message" },
-            contentAlignment = Alignment.Center,
+                .padding(horizontal = 20.dp)
+                .semantics { contentDescription = "Start chat" },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.Edit, null, tint = Color.White, modifier = Modifier.size(26.dp))
+            Icon(Icons.Rounded.Edit, null, tint = c.onAccent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Start chat", color = c.onAccent, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         }
     }
 }
 
+/** One flat inbox row: avatar, name, time, preview, and a quiet meta line. */
 @Composable
 fun ConversationRow(conv: Conversation, msg: SmsMessage, onClick: () -> Unit) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     val unread = conv.unread > 0
     val category = if (msg.isIncoming) msg.category else conv.category
-    GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(conv.displayName, conv.sender, if (conv.sender.isBusiness || category == Category.SPAM) category else null)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        conv.displayName,
-                        color = c.textPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        formatListTime(msg.date),
-                        color = if (unread) c.accent else c.textTertiary,
-                        fontSize = 12.sp,
-                        fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
-                    )
-                }
-                Spacer(Modifier.height(3.dp))
-                Row(verticalAlignment = Alignment.Top) {
-                    if (msg.threat.isThreat) {
-                        Icon(
-                            Icons.Rounded.Warning, "Suspicious",
-                            tint = if (msg.threat.level == ThreatLevel.DANGEROUS) c.danger else c.warning,
-                            modifier = Modifier.size(16.dp).padding(top = 1.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                    }
-                    Text(
-                        (if (!msg.isIncoming) "You: " else "") + msg.body.replace('\n', ' '),
-                        color = if (unread) c.textPrimary else c.textSecondary,
-                        fontSize = 14.sp,
-                        lineHeight = 19.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Pill(category.label, category.color, icon = category.icon)
-                    msg.transaction?.let { t ->
-                        Spacer(Modifier.width(6.dp))
-                        val (label, col) = when (t.direction) {
-                            TxnDirection.DEBIT -> "− ${t.amount}" to c.danger
-                            TxnDirection.CREDIT -> "+ ${t.amount}" to c.success
-                            TxnDirection.UNKNOWN -> t.amount to c.textSecondary
-                        }
-                        Pill(label, col)
-                    }
-                    msg.otp?.let {
-                        Spacer(Modifier.width(6.dp))
-                        Pill(it.code, Category.OTP.color)
-                    }
-                    if (conv.threatCount > 0 && !msg.threat.isThreat) {
-                        Spacer(Modifier.width(6.dp))
-                        Pill("${conv.threatCount} flagged", c.warning)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    if (unread) {
-                        Box(
-                            Modifier
-                                .widthIn(min = 22.dp)
-                                .height(22.dp)
-                                .background(Brush.linearGradient(listOf(c.accent, c.accentEnd)), CircleShape)
-                                .padding(horizontal = 6.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(if (conv.unread > 99) "99+" else conv.unread.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
+        Avatar(conv.displayName, conv.sender, if (conv.sender.isBusiness || category == Category.SPAM) category else null)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    conv.displayName,
+                    color = c.textPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = if (unread) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    formatListTime(msg.date),
+                    color = if (unread) c.accent else c.textTertiary,
+                    fontSize = 12.sp,
+                    fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    (if (!msg.isIncoming) "You: " else "") + msg.body.replace('\n', ' '),
+                    color = if (unread) c.textPrimary else c.textSecondary,
+                    fontSize = 14.sp,
+                    lineHeight = 19.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (unread) {
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        Modifier
+                            .padding(top = 2.dp)
+                            .widthIn(min = 20.dp)
+                            .height(20.dp)
+                            .background(c.accent, CircleShape)
+                            .padding(horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(if (conv.unread > 99) "99+" else conv.unread.toString(), color = c.onAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
+            val meta = buildAnnotatedString {
+                fun sep() { if (length > 0) append("  ·  ") }
+                if (msg.threat.isThreat) {
+                    withStyle(SpanStyle(color = c.danger, fontWeight = FontWeight.SemiBold)) {
+                        append(if (msg.threat.level == ThreatLevel.DANGEROUS) "Likely scam" else "Suspicious")
+                    }
+                } else if (conv.threatCount > 0) {
+                    withStyle(SpanStyle(color = c.warning)) { append("${conv.threatCount} flagged") }
+                }
+                sep()
+                append(category.label)
+                msg.transaction?.let { t ->
+                    sep()
+                    val (label, col) = when (t.direction) {
+                        TxnDirection.DEBIT -> "−${t.amount}" to c.danger
+                        TxnDirection.CREDIT -> "+${t.amount}" to c.success
+                        TxnDirection.UNKNOWN -> t.amount to c.textSecondary
+                    }
+                    withStyle(SpanStyle(color = col, fontWeight = FontWeight.SemiBold)) { append(label) }
+                }
+                msg.otp?.let {
+                    sep()
+                    withStyle(SpanStyle(color = c.textSecondary, fontWeight = FontWeight.SemiBold)) { append("Code ${it.code}") }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(meta, color = c.textTertiary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

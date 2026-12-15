@@ -33,7 +33,7 @@ object Notifier {
     const val CH_STATUS = "status"
     const val CH_BILLS = "bills"
 
-    private const val COLOR = 0xFF415FFF.toInt()
+    private const val COLOR = 0xFF4D8DFF.toInt()
 
     fun createChannels(context: Context) {
         val nm = NotificationManagerCompat.from(context)

@@ -59,11 +59,11 @@ import com.bettersms.app.container
 import com.bettersms.app.data.SmsRole
 import com.bettersms.app.security.BiometricAuth
 import com.bettersms.app.security.DeviceIntegrity
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.GlassDivider
-import com.bettersms.app.ui.glass.GlassIconButton
-import com.bettersms.app.ui.glass.SectionTitle
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.InsetDivider
+import com.bettersms.app.ui.components.IconCircleButton
+import com.bettersms.app.ui.components.SectionTitle
+import com.bettersms.app.ui.theme.AppTheme
 
 private data class Check(
     val icon: ImageVector,
@@ -77,7 +77,7 @@ private data class Check(
 @Composable
 fun SecurityCenterScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     val ctx = LocalContext.current
-    val c = Glass.colors
+    val c = AppTheme.colors
     val container = remember { ctx.container() }
     val data by container.store.data.collectAsStateWithLifecycle()
     val inbox by container.repo.state.collectAsStateWithLifecycle()
@@ -120,25 +120,24 @@ fun SecurityCenterScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
-                GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+                IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
                 Spacer(Modifier.width(12.dp))
                 Text("Security Center", color = c.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         item {
-            GlassCard(Modifier.fillMaxWidth(), strong = true) {
+            Panel(Modifier.fillMaxWidth(), strong = true) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                         val track = c.divider
-                        val start = c.accent
-                        val end = if (scored.none { it.ok == false }) c.success else if (score >= 0.7f) c.warning else c.danger
+                        val ring = if (scored.none { it.ok == false }) c.success else if (score >= 0.7f) c.warning else c.danger
                         Canvas(Modifier.size(96.dp)) {
                             val stroke = 10.dp.toPx()
                             val inset = stroke / 2
                             val arcSize = Size(size.width - stroke, size.height - stroke)
                             drawArc(track, -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
                             drawArc(
-                                Brush.sweepGradient(listOf(start, end, start)),
+                                ring,
                                 -90f, 360f * score, false, Offset(inset, inset), arcSize,
                                 style = Stroke(stroke, cap = StrokeCap.Round),
                             )
@@ -166,9 +165,9 @@ fun SecurityCenterScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
             SectionTitle("Checks")
         }
         item {
-            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
                 checks.forEachIndexed { i, ch ->
-                    if (i > 0) GlassDivider()
+                    if (i > 0) InsetDivider()
                     CheckRow(ch)
                 }
             }
@@ -178,13 +177,13 @@ fun SecurityCenterScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
 
 @Composable
 private fun CheckRow(ch: Check) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     val (statusIcon, color) = when (ch.ok) {
         true -> Icons.Rounded.CheckCircle to c.success
         false -> Icons.Rounded.Warning to c.danger
         null -> Icons.Rounded.Info to c.textTertiary
     }
-    com.bettersms.app.ui.glass.SettingRow(
+    com.bettersms.app.ui.components.SettingRow(
         icon = ch.icon,
         title = ch.title,
         subtitle = ch.detail,

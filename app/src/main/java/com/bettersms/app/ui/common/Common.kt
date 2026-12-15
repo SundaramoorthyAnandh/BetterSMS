@@ -58,7 +58,7 @@ import com.bettersms.app.classify.Category
 import com.bettersms.app.classify.LinkInfo
 import com.bettersms.app.classify.SenderInfo
 import com.bettersms.app.data.SmsRole
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.theme.AppTheme
 import com.bettersms.app.ui.theme.color
 import com.bettersms.app.ui.theme.icon
 import kotlinx.coroutines.delay
@@ -174,39 +174,37 @@ fun openUrl(context: Context, url: String) {
     }
 }
 
-private val avatarPalettes = listOf(
-    listOf(Color(0xFF5B8CFF), Color(0xFF8B5CF6)),
-    listOf(Color(0xFF22C1C3), Color(0xFF2D9CDB)),
-    listOf(Color(0xFFFF8A65), Color(0xFFF06292)),
-    listOf(Color(0xFF34D399), Color(0xFF059669)),
-    listOf(Color(0xFFFBBF24), Color(0xFFF97316)),
-    listOf(Color(0xFFA78BFA), Color(0xFFEC4899)),
+private val avatarColors = listOf(
+    Color(0xFF7DA7FF), Color(0xFF5EEAD4), Color(0xFFFDBA74),
+    Color(0xFF86EFAC), Color(0xFFF9A8D4), Color(0xFFC4B5FD),
 )
 
 @Composable
 fun Avatar(name: String, sender: SenderInfo?, category: Category?, size: Dp = 48.dp) {
+    val c = AppTheme.colors
     val business = sender?.isBusiness == true
-    val colors = when {
-        category == Category.SPAM -> listOf(Color(0xFFFF6B6B), Color(0xFFE11D48))
-        business && category != null -> listOf(category.color, category.color.copy(alpha = 0.7f))
-        else -> avatarPalettes[(name.hashCode() and 0x7fffffff) % avatarPalettes.size]
+    // Flat dark circle; colour only in the glyph so the list stays calm.
+    val fg = when {
+        category == Category.SPAM -> c.danger
+        business && category != null -> category.color
+        else -> avatarColors[(name.hashCode() and 0x7fffffff) % avatarColors.size]
     }
     Box(
         Modifier
             .size(size)
             .clip(CircleShape)
-            .background(Brush.linearGradient(colors)),
+            .background(if (category == Category.SPAM) c.danger.copy(alpha = 0.14f) else c.surfaceHigh),
         contentAlignment = Alignment.Center,
     ) {
-        if (business && category != null) {
-            Icon(category.icon, null, tint = Color.White, modifier = Modifier.size(size * 0.48f))
+        if ((business && category != null) || category == Category.SPAM) {
+            Icon(category!!.icon, null, tint = fg, modifier = Modifier.size(size * 0.46f))
         } else {
             val initials = name.split(' ', '-', '_').filter { it.isNotBlank() && it.first().isLetter() }
                 .take(2).joinToString("") { it.first().uppercase() }
             if (initials.isEmpty()) {
-                Icon(Category.PERSONAL.icon, null, tint = Color.White, modifier = Modifier.size(size * 0.5f))
+                Icon(Category.PERSONAL.icon, null, tint = fg, modifier = Modifier.size(size * 0.5f))
             } else {
-                Text(initials, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.36f).sp)
+                Text(initials, color = fg, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.36f).sp)
             }
         }
     }
@@ -216,7 +214,7 @@ fun Avatar(name: String, sender: SenderInfo?, category: Category?, size: Dp = 48
 @Composable
 fun LinkSafetyDialog(link: LinkInfo, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val c = Glass.colors
+    val c = AppTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = c.dialog,
@@ -269,7 +267,7 @@ fun <T> ChoiceDialog(
     onDismiss: () -> Unit,
     footer: String? = null,
 ) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = c.dialog,
@@ -318,7 +316,7 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
     destructive: Boolean = false,
 ) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = c.dialog,
@@ -337,7 +335,7 @@ fun ConfirmDialog(
 
 @Composable
 fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, body: String, action: (@Composable () -> Unit)? = null) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     Column(
         Modifier
             .fillMaxWidth()
@@ -348,7 +346,7 @@ fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Str
         Box(
             Modifier
                 .size(72.dp)
-                .background(c.glassFillStrong, CircleShape),
+                .background(c.surfaceHigh, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, null, tint = c.accent, modifier = Modifier.size(34.dp))

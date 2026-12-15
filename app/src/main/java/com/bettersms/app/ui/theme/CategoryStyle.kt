@@ -3,7 +3,6 @@ package com.bettersms.app.ui.theme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.AllInbox
 import androidx.compose.material.icons.rounded.GppBad
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LocalOffer
@@ -35,4 +34,3 @@ val Category.icon: ImageVector
         Category.SPAM -> Icons.Rounded.GppBad
     }
 
-val AllInboxIcon: ImageVector get() = Icons.Rounded.AllInbox

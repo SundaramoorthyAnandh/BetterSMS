@@ -56,16 +56,16 @@ import com.bettersms.app.ui.common.findActivity
 import com.bettersms.app.ui.common.rememberIsDefaultSmsApp
 import com.bettersms.app.ui.common.rememberPermissionState
 import com.bettersms.app.ui.common.rememberRequestDefaultSms
-import com.bettersms.app.ui.glass.GlassButton
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.GradientButton
-import com.bettersms.app.ui.glass.glassSurface
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.components.TonalButton
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.PrimaryButton
+import com.bettersms.app.ui.components.panelSurface
+import com.bettersms.app.ui.theme.AppTheme
 
 @Composable
 fun OnboardingScreen(onDone: () -> Unit) {
     val ctx = LocalContext.current
-    val c = Glass.colors
+    val c = AppTheme.colors
     val container = remember { ctx.container() }
     val smsGranted = rememberPermissionState(Manifest.permission.READ_SMS)
     val isDefault = rememberIsDefaultSmsApp()
@@ -94,17 +94,17 @@ fun OnboardingScreen(onDone: () -> Unit) {
         Box(
             Modifier
                 .size(88.dp)
-                .background(Brush.linearGradient(listOf(Color(0xFF3FA9FF), c.accent, Color(0xFF8B5CF6))), RoundedCornerShape(28.dp)),
+                .background(c.accent, RoundedCornerShape(26.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Sms, null, tint = Color.White, modifier = Modifier.size(44.dp))
+            Icon(Icons.Rounded.Sms, null, tint = c.onAccent, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(18.dp))
         Text("BetterSMS", color = c.textPrimary, fontSize = 32.sp, fontWeight = FontWeight.Bold)
         Text("Smart. Private. Locked down.", color = c.textSecondary, fontSize = 16.sp)
         Spacer(Modifier.height(24.dp))
 
-        GlassCard(Modifier.fillMaxWidth()) {
+        Panel(Modifier.fillMaxWidth()) {
             Feature(Icons.Rounded.Category, "Sorted for you", "Personal, OTP, transactions, bills, offers and updates — automatically.")
             Feature(Icons.Rounded.Key, "OTP assistant", "Big code, live expiry timer, one-tap copy and auto-clearing clipboard.")
             Feature(Icons.Rounded.GppGood, "Scam shield", "Flags phishing links, fake KYC, lottery and job scams before you tap.")
@@ -163,7 +163,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
         )
 
         Spacer(Modifier.height(28.dp))
-        GradientButton(
+        PrimaryButton(
             if (smsGranted) "Get started" else "Continue without access",
             onClick = {
                 container.store.updateSettings { it.copy(onboardingDone = true) }
@@ -185,12 +185,12 @@ fun OnboardingScreen(onDone: () -> Unit) {
 
 @Composable
 private fun Feature(icon: ImageVector, title: String, body: String) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
         Box(
             Modifier
                 .size(36.dp)
-                .background(c.accent.copy(alpha = if (c.isDark) 0.22f else 0.12f), RoundedCornerShape(12.dp)),
+                .background(c.surfaceHigh, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, null, tint = c.accent, modifier = Modifier.size(20.dp))
@@ -205,15 +205,15 @@ private fun Feature(icon: ImageVector, title: String, body: String) {
 
 @Composable
 private fun Step(number: Int, title: String, body: String, done: Boolean, action: String, onAction: () -> Unit) {
-    val c = Glass.colors
-    GlassCard(Modifier.fillMaxWidth(), strong = !done) {
+    val c = AppTheme.colors
+    Panel(Modifier.fillMaxWidth(), strong = !done) {
         Row(verticalAlignment = Alignment.Top) {
             Box(
                 Modifier
                     .size(32.dp)
                     .then(
                         if (done) Modifier.background(c.success, CircleShape)
-                        else Modifier.glassSurface(strong = true, shape = CircleShape),
+                        else Modifier.panelSurface(strong = true, shape = CircleShape),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -230,7 +230,7 @@ private fun Step(number: Int, title: String, body: String, done: Boolean, action
                 Text(body, color = c.textSecondary, fontSize = 13.sp, lineHeight = 17.sp)
                 if (!done) {
                     Spacer(Modifier.height(10.dp))
-                    GlassButton(action, onClick = onAction, contentColor = c.accent, height = 40.dp)
+                    TonalButton(action, onClick = onAction, contentColor = c.accent, height = 40.dp)
                 }
             }
         }

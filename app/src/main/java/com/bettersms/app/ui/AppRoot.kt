@@ -34,8 +34,8 @@ import com.bettersms.app.ui.bills.BillsScreen
 import java.time.LocalDate
 import com.bettersms.app.ui.compose.NewMessageScreen
 import com.bettersms.app.ui.conversation.ConversationScreen
-import com.bettersms.app.ui.glass.GlassBackground
-import com.bettersms.app.ui.glass.rememberAnimationsEnabled
+import com.bettersms.app.ui.components.AppBackground
+import com.bettersms.app.ui.components.rememberAnimationsEnabled
 import com.bettersms.app.ui.home.HomeScreen
 import com.bettersms.app.ui.lock.LockScreen
 import com.bettersms.app.ui.onboarding.OnboardingScreen
@@ -79,11 +79,11 @@ fun AppRoot(pendingNav: StateFlow<NavRequest?>, onNavConsumed: () -> Unit) {
     val settings = data.settings
     val showLock = locked && settings.appLockEnabled
 
-    BetterSmsTheme(themeMode = settings.themeMode) {
-        GlassBackground {
+    BetterSmsTheme(accent = settings.accentColor) {
+        AppBackground {
             if (!settings.onboardingDone) {
                 OnboardingScreen(onDone = {})
-                return@GlassBackground
+                return@AppBackground
             }
 
             // The app stays composed underneath so state survives, but it's invisible and

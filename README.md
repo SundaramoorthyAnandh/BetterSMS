@@ -1,13 +1,13 @@
 # BetterSMS
 
-A smart, private SMS manager for Android with a frosted-glass look (inspired by vivo OriginOS).
+A smart, private SMS manager for Android with a clean AMOLED-black look and one accent colour you pick.
 Every message is sorted automatically, OTPs get their own assistant, scams are flagged before you
 tap, and the whole app sits behind your fingerprint. It has **no internet permission**, so nothing
 leaves your phone.
 
-| Home | Dark glass | OTP | Scam warning |
+| Home | Teal accent | OTP | Scam warning |
 |---|---|---|---|
-| ![](docs/screenshots/01_home.jpg) | ![](docs/screenshots/02_home_dark.jpg) | ![](docs/screenshots/03_otp_chat.jpg) | ![](docs/screenshots/04_scam_chat.jpg) |
+| ![](docs/screenshots/01_home.jpg) | ![](docs/screenshots/02_home_teal.jpg) | ![](docs/screenshots/03_otp_chat.jpg) | ![](docs/screenshots/04_scam_chat.jpg) |
 
 | Settings | Security Center | Fingerprint lock | Onboarding |
 |---|---|---|---|
@@ -19,7 +19,7 @@ leaves your phone.
 
 ## Install
 
-1. Download `dist/BetterSMS-v1.2.0.apk` from this repo, or the `BetterSMS-apk` artifact of the latest
+1. Download `dist/BetterSMS-v1.3.0.apk` from this repo, or the `BetterSMS-apk` artifact of the latest
    **Build APK** GitHub Actions run.
 2. Open it on your phone and allow "Install unknown apps" for your browser or file manager when asked.
 3. Follow the 3 setup steps: allow SMS access, make BetterSMS your default SMS app (recommended), and
@@ -61,6 +61,12 @@ Transaction alerts show the amount as a debit or credit pill.
 - A chip above the message box shows which SIM will send. Tap it to switch SIM for that chat.
 - Each message shows the SIM it used (e.g. `12:50 PM · SIM 2`).
 - Replies from a notification go out on the SIM the message arrived on, unless you picked a fixed SIM.
+
+### Look
+- True-black (AMOLED) background: saves battery on AMOLED screens and is easy on the eyes at night.
+- Flat, compact inbox rows instead of cards; no gradients or blurred backgrounds.
+- One accent colour for buttons, unread counts and highlights. Pick it in **Settings › Accent
+  colour**: Blue (default), Teal, Green, Orange, Pink or Purple.
 
 ### Bill reminders
 - BetterSMS reads bills from SMS sent by banks, card issuers, lenders, insurers, utilities and mobile
@@ -161,5 +167,5 @@ app/src/main/java/com/bettersms/app/
   sms/        Receivers (SMS_DELIVER / SMS_RECEIVED / WAP_PUSH), SmsSender, HeadlessSmsSendService
   notify/     Notifier (channels, OTP Copy action, direct reply), NotificationActionReceiver
   security/   AppLockManager, BiometricAuth, ClipboardGuard, DeviceIntegrity
-  ui/         Glass theme + components, Home, Conversation, New message, Lock, Onboarding, Settings, Security Center
+  ui/         AMOLED theme + components, Home, Conversation, New message, Lock, Onboarding, Settings, Security Center
 ```

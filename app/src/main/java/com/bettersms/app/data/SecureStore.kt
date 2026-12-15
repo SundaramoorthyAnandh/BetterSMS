@@ -42,8 +42,8 @@ data class AppSettings(
     val scamProtection: Boolean = true,
     val linkWarnings: Boolean = true,
     val notifySpam: Boolean = false,
-    /** 0 = system, 1 = light, 2 = dark. */
-    val themeMode: Int = 0,
+    /** Index into ui.theme.Accent (0 = blue). */
+    val accentColor: Int = 0,
     /** SimChoice.ASK, SimChoice.PHONE_DEFAULT, or a subscription id. */
     val sendSim: Int = SimChoice.ASK,
     val billReminders: Boolean = true,
@@ -147,7 +147,7 @@ class SecureStore(context: Context) {
             put("scamProtection", s.scamProtection)
             put("linkWarnings", s.linkWarnings)
             put("notifySpam", s.notifySpam)
-            put("themeMode", s.themeMode)
+            put("accentColor", s.accentColor)
             put("sendSim", s.sendSim)
             put("billReminders", s.billReminders)
             put("billReminderHour", s.billReminderHour)
@@ -190,7 +190,7 @@ class SecureStore(context: Context) {
             scamProtection = s.optBoolean("scamProtection", d.scamProtection),
             linkWarnings = s.optBoolean("linkWarnings", d.linkWarnings),
             notifySpam = s.optBoolean("notifySpam", d.notifySpam),
-            themeMode = s.optInt("themeMode", d.themeMode),
+            accentColor = s.optInt("accentColor", d.accentColor),
             sendSim = s.optInt("sendSim", d.sendSim),
             billReminders = s.optBoolean("billReminders", d.billReminders),
             billReminderHour = s.optInt("billReminderHour", d.billReminderHour),

@@ -25,7 +25,12 @@ import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import com.bettersms.app.ui.theme.Accent
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.GppGood
@@ -72,20 +77,20 @@ import com.bettersms.app.sms.SimChoice
 import com.bettersms.app.sms.SimInfo
 import com.bettersms.app.sms.Sims
 import com.bettersms.app.ui.common.rememberRequestDefaultSms
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.GlassDivider
-import com.bettersms.app.ui.glass.GlassIconButton
-import com.bettersms.app.ui.glass.GlassSwitch
-import com.bettersms.app.ui.glass.SectionTitle
-import com.bettersms.app.ui.glass.SettingRow
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.InsetDivider
+import com.bettersms.app.ui.components.IconCircleButton
+import com.bettersms.app.ui.components.AppSwitch
+import com.bettersms.app.ui.components.SectionTitle
+import com.bettersms.app.ui.components.SettingRow
+import com.bettersms.app.ui.theme.AppTheme
 
-private enum class Picker { LOCK_TIMEOUT, CLIPBOARD, OTP_DELETE, THEME, SIM, BILL_HOUR }
+private enum class Picker { LOCK_TIMEOUT, CLIPBOARD, OTP_DELETE, ACCENT, SIM, BILL_HOUR }
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> Unit, onBills: () -> Unit = {}) {
     val ctx = LocalContext.current
-    val c = Glass.colors
+    val c = AppTheme.colors
     val container = remember { ctx.container() }
     val data by container.store.data.collectAsStateWithLifecycle()
     val s = data.settings
@@ -125,7 +130,7 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
-                GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+                IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
                 Spacer(Modifier.width(12.dp))
                 Text("Settings", color = c.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -133,30 +138,30 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
 
         item {
             SectionTitle("Security")
-            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingRow(
                     Icons.Rounded.Fingerprint, "Fingerprint lock",
                     if (s.appLockEnabled) "Required to open BetterSMS" else "Anyone holding your phone can read your SMS",
                 ) {
-                    GlassSwitch(s.appLockEnabled) { on ->
+                    AppSwitch(s.appLockEnabled) { on ->
                         withAuth(if (on) "Enable fingerprint lock" else "Disable fingerprint lock") {
                             update { it.copy(appLockEnabled = on) }
                             if (!on) container.lock.onLockDisabled()
                         }
                     }
                 }
-                GlassDivider()
+                InsetDivider()
                 SettingRow(Icons.Rounded.Timer, "Auto-lock", lockTimeoutLabel(s.lockTimeoutSec), onClick = { picker = Picker.LOCK_TIMEOUT })
-                GlassDivider()
+                InsetDivider()
                 SettingRow(Icons.Rounded.VisibilityOff, "Block screenshots", "Also hides the app preview in Recents and stops screen recording") {
-                    GlassSwitch(s.blockScreenshots) { on -> update { it.copy(blockScreenshots = on) } }
+                    AppSwitch(s.blockScreenshots) { on -> update { it.copy(blockScreenshots = on) } }
                 }
-                GlassDivider()
+                InsetDivider()
                 SettingRow(Icons.Rounded.NotificationsOff, "Private notifications", "Hide sender and message text in notifications") {
-                    GlassSwitch(s.hideNotificationContent) { on -> update { it.copy(hideNotificationContent = on) } }
+                    AppSwitch(s.hideNotificationContent) { on -> update { it.copy(hideNotificationContent = on) } }
                 }
                 if (s.appLockEnabled) {
-                    GlassDivider()
+                    InsetDivider()
                     SettingRow(Icons.Rounded.Lock, "Lock now", null, onClick = { container.lock.lockNow() })
                 }
             }
@@ -165,13 +170,13 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
         item {
             Spacer(Modifier.height(20.dp))
             SectionTitle("OTP assistant")
-            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingRow(Icons.Rounded.Key, "Auto-copy OTPs", "Copy codes the moment they arrive (never for suspicious messages)") {
-                    GlassSwitch(s.otpAutoCopy) { on -> update { it.copy(otpAutoCopy = on) } }
+                    AppSwitch(s.otpAutoCopy) { on -> update { it.copy(otpAutoCopy = on) } }
                 }
-                GlassDivider()
+                InsetDivider()
                 SettingRow(Icons.Rounded.ContentPaste, "Clear clipboard", clipboardLabel(s.clipboardClearSec), onClick = { picker = Picker.CLIPBOARD })
-                GlassDivider()
+                InsetDivider()
                 SettingRow(
                     Icons.Rounded.AutoDelete, "Auto-delete old OTPs",
                     otpDeleteLabel(s.otpAutoDeleteHours) + if (!isDefault && s.otpAutoDeleteHours > 0) " · needs default SMS app" else "",
@@ -183,18 +188,18 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
         item {
             Spacer(Modifier.height(20.dp))
             SectionTitle("Bill reminders")
-            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingRow(
                     Icons.AutoMirrored.Rounded.ReceiptLong, "Bill reminders",
                     "Card statements, EMI, utility, mobile and insurance bills: 7, 3, 1 days before and on the due day",
                 ) {
-                    GlassSwitch(s.billReminders) { on -> update { it.copy(billReminders = on) } }
+                    AppSwitch(s.billReminders) { on -> update { it.copy(billReminders = on) } }
                 }
                 if (s.billReminders) {
-                    GlassDivider()
+                    InsetDivider()
                     SettingRow(Icons.Rounded.Schedule, "Reminder time", hourLabel(s.billReminderHour), onClick = { picker = Picker.BILL_HOUR })
                 }
-                GlassDivider()
+                InsetDivider()
                 SettingRow(
                     Icons.Rounded.CreditCard, "Your bills", "See what's due and mark bills paid",
                     onClick = onBills,
@@ -206,19 +211,19 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
         item {
             Spacer(Modifier.height(20.dp))
             SectionTitle("Protection")
-            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingRow(Icons.Rounded.GppGood, "Scam & phishing shield", "Detect fake KYC, lottery, job scams and dangerous links", iconTint = c.success) {
-                    GlassSwitch(s.scamProtection) { on -> update { it.copy(scamProtection = on) } }
+                    AppSwitch(s.scamProtection) { on -> update { it.copy(scamProtection = on) } }
                 }
-                GlassDivider()
+                InsetDivider()
                 SettingRow(Icons.Rounded.Link, "Confirm before opening links", "Shows the real website first. Risky links always ask.") {
-                    GlassSwitch(s.linkWarnings) { on -> update { it.copy(linkWarnings = on) } }
+                    AppSwitch(s.linkWarnings) { on -> update { it.copy(linkWarnings = on) } }
                 }
-                GlassDivider()
+                InsetDivider()
                 SettingRow(Icons.Rounded.Report, "Notify for spam", "Quietly tell me when a scam is filtered") {
-                    GlassSwitch(s.notifySpam) { on -> update { it.copy(notifySpam = on) } }
+                    AppSwitch(s.notifySpam) { on -> update { it.copy(notifySpam = on) } }
                 }
-                GlassDivider()
+                InsetDivider()
                 SettingRow(
                     Icons.Rounded.Block, "Blocked senders", "${data.blocked.size} blocked", iconTint = c.danger, onClick = onBlocked,
                     trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textTertiary) },
@@ -229,14 +234,14 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
         item {
             Spacer(Modifier.height(20.dp))
             SectionTitle("General")
-            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingRow(
                     Icons.Rounded.Sms, "Default SMS app",
                     if (isDefault) "BetterSMS is your SMS app" else "Tap to make BetterSMS your SMS app",
                     onClick = if (isDefault) null else requestDefault,
                 )
                 if (multiSimCapable || sims.size >= 2) {
-                    GlassDivider()
+                    InsetDivider()
                     SettingRow(
                         Icons.Rounded.SimCard, "SIM for sending",
                         if (!phoneGranted) "Allow phone access to choose between your SIMs" else simLabel(s.sendSim, sims),
@@ -245,9 +250,11 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
                         },
                     )
                 }
-                GlassDivider()
-                SettingRow(Icons.Rounded.DarkMode, "Theme", themeLabel(s.themeMode), onClick = { picker = Picker.THEME })
-                GlassDivider()
+                InsetDivider()
+                SettingRow(Icons.Rounded.Palette, "Accent colour", Accent.of(s.accentColor).label, onClick = { picker = Picker.ACCENT }) {
+                    Box(Modifier.size(22.dp).background(Accent.of(s.accentColor).color, CircleShape))
+                }
+                InsetDivider()
                 SettingRow(
                     Icons.Rounded.Security, "Security Center", "See how protected you are",
                     onClick = onSecurity,
@@ -259,7 +266,7 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
         item {
             Spacer(Modifier.height(20.dp))
             SectionTitle("Data")
-            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+            Panel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingRow(
                     Icons.Rounded.DeleteForever, "Erase BetterSMS data",
                     "Resets settings, block list and categories. Your SMS stay on the phone.",
@@ -309,11 +316,11 @@ fun SettingsScreen(onBack: () -> Unit, onSecurity: () -> Unit, onBlocked: () -> 
             onDismiss = { picker = null },
             footer = "Only works when BetterSMS is your default SMS app.",
         )
-        Picker.THEME -> ChoiceDialog(
-            "Theme",
-            listOf(Choice(0, "System default"), Choice(1, "Light glass"), Choice(2, "Dark glass")),
-            s.themeMode,
-            onSelect = { v -> update { it.copy(themeMode = v) } },
+        Picker.ACCENT -> ChoiceDialog(
+            "Accent colour",
+            Accent.entries.map { Choice(it.ordinal, it.label) },
+            s.accentColor,
+            onSelect = { v -> update { it.copy(accentColor = v) } },
             onDismiss = { picker = null },
         )
         Picker.BILL_HOUR -> ChoiceDialog(
@@ -380,8 +387,3 @@ private fun hourLabel(h: Int) = when {
     else -> "${h - 12} PM"
 }
 
-private fun themeLabel(m: Int) = when (m) {
-    1 -> "Light glass"
-    2 -> "Dark glass"
-    else -> "System default"
-}

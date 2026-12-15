@@ -50,16 +50,16 @@ import com.bettersms.app.container
 import com.bettersms.app.security.BiometricAuth
 import com.bettersms.app.security.BiometricStatus
 import com.bettersms.app.ui.common.findActivity
-import com.bettersms.app.ui.glass.GlassButton
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.glassSurface
-import com.bettersms.app.ui.glass.rememberAnimationsEnabled
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.components.TonalButton
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.panelSurface
+import com.bettersms.app.ui.components.rememberAnimationsEnabled
+import com.bettersms.app.ui.theme.AppTheme
 
 @Composable
 fun LockScreen() {
     val ctx = LocalContext.current
-    val c = Glass.colors
+    val c = AppTheme.colors
     val container = remember { ctx.container() }
     val lock = container.lock
     val generation by lock.generation.collectAsStateWithLifecycle()
@@ -109,7 +109,7 @@ fun LockScreen() {
             Modifier
                 .size(84.dp)
                 .clip(CircleShape)
-                .glassSurface(strong = true, shape = CircleShape),
+                .panelSurface(strong = true, shape = CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.Lock, null, tint = c.accent, modifier = Modifier.size(38.dp))
@@ -126,34 +126,34 @@ fun LockScreen() {
                     Modifier
                         .size(112.dp)
                         .scale(scale)
-                        .border(2.dp, Brush.linearGradient(listOf(c.accent.copy(alpha = 0.6f), c.accentEnd.copy(alpha = 0.1f))), CircleShape),
+                        .border(2.dp, c.accent.copy(alpha = 0.35f), CircleShape),
                 )
                 Box(
                     Modifier
                         .size(88.dp)
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(c.accent, c.accentEnd)))
+                        .background(c.accent)
                         .clickable(role = Role.Button, onClickLabel = "Unlock with fingerprint", onClick = prompt),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Fingerprint, "Unlock with fingerprint", tint = Color.White, modifier = Modifier.size(52.dp))
+                    Icon(Icons.Rounded.Fingerprint, "Unlock with fingerprint", tint = c.onAccent, modifier = Modifier.size(52.dp))
                 }
             }
             Spacer(Modifier.height(18.dp))
             Text("Touch to unlock", color = c.textSecondary, fontSize = 14.sp)
         } else {
-            GlassCard {
+            Panel {
                 Text(
                     "This phone has no screen lock or fingerprint set up, so BetterSMS can't verify it's you.",
                     color = c.textPrimary,
                     fontSize = 15.sp,
                 )
                 Spacer(Modifier.height(14.dp))
-                GlassButton("Open security settings", onClick = {
+                TonalButton("Open security settings", onClick = {
                     runCatching { ctx.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
                 })
                 Spacer(Modifier.height(10.dp))
-                GlassButton("Turn off app lock", contentColor = c.danger, onClick = {
+                TonalButton("Turn off app lock", contentColor = c.danger, onClick = {
                     container.store.updateSettings { it.copy(appLockEnabled = false) }
                     lock.onLockDisabled()
                 })

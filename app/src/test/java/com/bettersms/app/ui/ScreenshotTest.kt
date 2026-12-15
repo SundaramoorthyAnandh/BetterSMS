@@ -24,7 +24,7 @@ import com.bettersms.app.BetterSmsApp
 import com.bettersms.app.data.SmsRepository
 import com.bettersms.app.data.SmsType
 import com.bettersms.app.ui.conversation.ConversationScreen
-import com.bettersms.app.ui.glass.GlassBackground
+import com.bettersms.app.ui.components.AppBackground
 import com.bettersms.app.ui.home.HomeScreen
 import com.bettersms.app.ui.lock.LockScreen
 import com.bettersms.app.ui.onboarding.OnboardingScreen
@@ -68,10 +68,10 @@ class ScreenshotTest {
         compose.mainClock.autoAdvance = false
     }
 
-    private fun snap(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+    private fun snap(name: String, accent: Int = 0, content: @Composable () -> Unit) {
         compose.setContent {
-            BetterSmsTheme(themeMode = if (dark) 2 else 1) {
-                GlassBackground { content() }
+            BetterSmsTheme(accent = accent) {
+                AppBackground { content() }
             }
         }
         compose.mainClock.advanceTimeBy(2_000)
@@ -87,7 +87,7 @@ class ScreenshotTest {
 
     @Test fun home() = snap("01_home") { HomeScreen({}, {}, {}, {}) }
 
-    @Test fun homeDark() = snap("02_home_dark", dark = true) { HomeScreen({}, {}, {}, {}) }
+    @Test fun homeTeal() = snap("02_home_teal", accent = 1) { HomeScreen({}, {}, {}, {}) }
 
     @Test fun otpChat() = snap("03_otp_chat") { ConversationScreen(1L, null, null) {} }
 
@@ -95,7 +95,7 @@ class ScreenshotTest {
 
     @Test fun settings() = snap("05_settings") { SettingsScreen({}, {}, {}) }
 
-    @Test fun securityCenter() = snap("06_security_center", dark = true) { SecurityCenterScreen({}, {}) }
+    @Test fun securityCenter() = snap("06_security_center") { SecurityCenterScreen({}, {}) }
 
     @Test fun lock() {
         val bm = app.getSystemService(android.hardware.biometrics.BiometricManager::class.java)

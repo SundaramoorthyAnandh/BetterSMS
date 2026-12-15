@@ -69,14 +69,14 @@ import com.bettersms.app.classify.BillKind
 import com.bettersms.app.container
 import com.bettersms.app.ui.common.EmptyState
 import com.bettersms.app.ui.common.formatListTime
-import com.bettersms.app.ui.glass.GlassButton
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.GlassIconButton
-import com.bettersms.app.ui.glass.GradientButton
-import com.bettersms.app.ui.glass.Pill
-import com.bettersms.app.ui.glass.SectionTitle
-import com.bettersms.app.ui.glass.glassSurface
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.components.TonalButton
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.IconCircleButton
+import com.bettersms.app.ui.components.PrimaryButton
+import com.bettersms.app.ui.components.Pill
+import com.bettersms.app.ui.components.SectionTitle
+import com.bettersms.app.ui.components.panelSurface
+import com.bettersms.app.ui.theme.AppTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -103,7 +103,7 @@ val BillKind.tint: Color
 
 @Composable
 private fun urgencyColor(bill: Bill, today: LocalDate): Color {
-    val c = Glass.colors
+    val c = AppTheme.colors
     val due = bill.dueDate ?: return c.accent
     val left = BillSchedule.daysLeft(due, today)
     return when {
@@ -130,18 +130,18 @@ fun BillCard(
     onOpenMessage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     val urgent = urgencyColor(bill, today)
     val open = bill.isOpen
-    GlassCard(modifier.fillMaxWidth(), strong = open, tint = if (open && bill.dueDate != null && BillSchedule.daysLeft(bill.dueDate, today) <= 3) urgent else null) {
+    Panel(modifier.fillMaxWidth(), tint = if (open && bill.dueDate != null && BillSchedule.daysLeft(bill.dueDate, today) <= 0) urgent else null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(40.dp)
-                    .background(Brush.linearGradient(listOf(bill.kind.tint, bill.kind.tint.copy(alpha = 0.7f))), RoundedCornerShape(13.dp)),
+                    .background(c.surfaceHigh, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(bill.kind.icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                Icon(bill.kind.icon, null, tint = bill.kind.tint, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -179,9 +179,9 @@ fun BillCard(
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (open) {
-                GradientButton("Mark paid", onClick = onMarkPaid, icon = Icons.Rounded.CheckCircle, height = 42.dp)
+                PrimaryButton("Mark paid", onClick = onMarkPaid, icon = Icons.Rounded.CheckCircle, height = 42.dp)
             } else {
-                GlassButton("Not paid", onClick = onMarkUnpaid, icon = Icons.AutoMirrored.Rounded.Undo, height = 42.dp)
+                TonalButton("Not paid", onClick = onMarkUnpaid, icon = Icons.AutoMirrored.Rounded.Undo, height = 42.dp)
             }
             Spacer(Modifier.weight(1f))
             Text(
@@ -201,7 +201,7 @@ fun BillCard(
 @Composable
 fun BillsScreen(onBack: () -> Unit, onOpenThread: (Long, String) -> Unit, onOpenSettings: () -> Unit) {
     val ctx = LocalContext.current
-    val c = Glass.colors
+    val c = AppTheme.colors
     val container = remember { ctx.container() }
     val inbox by container.repo.state.collectAsStateWithLifecycle()
     val data by container.store.data.collectAsStateWithLifecycle()
@@ -230,7 +230,7 @@ fun BillsScreen(onBack: () -> Unit, onOpenThread: (Long, String) -> Unit, onOpen
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+                IconCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("Bills", color = c.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
@@ -293,14 +293,14 @@ fun BillsScreen(onBack: () -> Unit, onOpenThread: (Long, String) -> Unit, onOpen
 
 @Composable
 private fun InfoBanner(icon: ImageVector, color: Color, text: String, action: String, onAction: () -> Unit) {
-    val c = Glass.colors
-    GlassCard(Modifier.fillMaxWidth(), tint = color, contentPadding = PaddingValues(14.dp), shape = RoundedCornerShape(18.dp)) {
+    val c = AppTheme.colors
+    Panel(Modifier.fillMaxWidth(), tint = color, contentPadding = PaddingValues(14.dp), shape = RoundedCornerShape(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = color, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
             Text(text, color = c.textPrimary, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
-            GlassButton(action, onClick = onAction, contentColor = color, height = 38.dp)
+            TonalButton(action, onClick = onAction, contentColor = color, height = 38.dp)
         }
     }
 }
@@ -308,19 +308,19 @@ private fun InfoBanner(icon: ImageVector, color: Color, text: String, action: St
 /** Compact "bills due" card for the home screen. */
 @Composable
 fun BillsSummaryCard(attention: List<Bill>, today: LocalDate, onClick: () -> Unit) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     val next = attention.first()
     val total = attention.mapNotNull { it.totalDue }.sum()
     val urgent = urgencyColor(next, today)
-    GlassCard(Modifier.fillMaxWidth(), strong = true, tint = urgent, onClick = onClick, contentPadding = PaddingValues(14.dp)) {
+    Panel(Modifier.fillMaxWidth(), onClick = onClick, contentPadding = PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(40.dp)
-                    .background(Brush.linearGradient(listOf(urgent, urgent.copy(alpha = 0.7f))), CircleShape),
+                    .background(c.surfaceHigh, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ReceiptLong, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                Icon(Icons.AutoMirrored.Rounded.ReceiptLong, null, tint = urgent, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -347,7 +347,7 @@ fun BillPopup(
     onViewAll: () -> Unit,
     onLater: () -> Unit,
 ) {
-    val c = Glass.colors
+    val c = AppTheme.colors
     val total = bills.mapNotNull { it.totalDue }.sum()
     AlertDialog(
         onDismissRequest = onLater,
@@ -369,7 +369,7 @@ fun BillPopup(
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .glassSurface(strong = true, tint = urgent, shape = RoundedCornerShape(18.dp))
+                            .panelSurface(strong = true, shape = RoundedCornerShape(14.dp))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

@@ -38,10 +38,10 @@ import com.bettersms.app.container
 import com.bettersms.app.data.SmsMessage
 import com.bettersms.app.security.ClipboardGuard
 import com.bettersms.app.ui.common.formatListTime
-import com.bettersms.app.ui.glass.GlassCard
-import com.bettersms.app.ui.glass.GradientButton
-import com.bettersms.app.ui.glass.Pill
-import com.bettersms.app.ui.theme.Glass
+import com.bettersms.app.ui.components.Panel
+import com.bettersms.app.ui.components.PrimaryButton
+import com.bettersms.app.ui.components.Pill
+import com.bettersms.app.ui.theme.AppTheme
 import com.bettersms.app.ui.theme.color
 
 fun copyOtp(context: android.content.Context, code: String) {
@@ -58,21 +58,21 @@ fun copyOtp(context: android.content.Context, code: String) {
 fun OtpCard(message: SmsMessage, senderName: String, now: Long, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val otp = message.otp ?: return
     val ctx = LocalContext.current
-    val c = Glass.colors
+    val c = AppTheme.colors
     val validMs = otp.effectiveValidityMinutes * 60_000L
     val remaining = message.date + validMs - now
     val active = remaining > 0
-    val accent = Category.OTP.color
+    val accent = c.accent
 
-    GlassCard(modifier = modifier.fillMaxWidth(), strong = active, tint = if (active) accent else null, onClick = onOpen) {
+    Panel(modifier = modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(36.dp)
-                    .background(Brush.linearGradient(listOf(accent, c.accent)), CircleShape),
+                    .background(c.surfaceHigh, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Key, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Key, null, tint = accent, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -86,8 +86,6 @@ fun OtpCard(message: SmsMessage, senderName: String, now: Long, onOpen: () -> Un
             }
             if (message.threat.isThreat) {
                 Pill("Suspicious", c.danger, icon = Icons.Rounded.Warning)
-            } else if (active) {
-                Pill("Active", c.success)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -103,7 +101,7 @@ fun OtpCard(message: SmsMessage, senderName: String, now: Long, onOpen: () -> Un
                 fontFamily = FontFamily.Monospace,
                 letterSpacing = 2.sp,
             )
-            GradientButton(
+            PrimaryButton(
                 "Copy",
                 onClick = { copyOtp(ctx, otp.code) },
                 icon = Icons.Rounded.ContentCopy,
@@ -123,7 +121,7 @@ fun OtpCard(message: SmsMessage, senderName: String, now: Long, onOpen: () -> Un
                     Modifier
                         .fillMaxWidth(fraction)
                         .fillMaxHeight()
-                        .background(Brush.horizontalGradient(listOf(c.accent, accent)), RoundedCornerShape(2.dp)),
+                        .background(c.accent, RoundedCornerShape(2.dp)),
                 )
             }
         }
